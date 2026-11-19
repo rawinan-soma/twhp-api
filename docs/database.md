@@ -375,6 +375,21 @@ Seed risks:
 - Username is the upsert target while email is independently unique, so cross-swapped values can conflict.
 - Provincial/Evaluator account and subtype writes are not one transaction.
 - Removing a record from a seed file does not remove the existing database row; seeding is not an exact mirror.
+- Every run resets the test factories (below): their Enrolls, Covers, Answers, logs and Awards are deleted and rebuilt, so anything a tester did with those accounts is lost.
+
+### Test factories
+
+The last step, `src/drizzle/seed-test-factories.ts`, upserts five Factory accounts in health region 1, province เชียงใหม่ (50), all with password `1234` and `is_validate = true`. Their data lives in code, not `seed_data/`. Every Cover is in the fiscal year of the seed run.
+
+| Username | State |
+|---|---|
+| `11111` | Registered, not enrolled |
+| `22222` | Enrolled, self-evaluation not started (no Cover) |
+| `33333` | All 41 Answers submitted; Cover and Answers `in_review` |
+| `44444` | Finalized by the region's ODPC evaluator; Award `gold` |
+| `55555` | Finalized by the region's ODPC evaluator; Award `silver` |
+
+The seed checks each finished factory's choices with `computeGrade` and fails if the grade differs, so a change to the grade ladder or to `questions.json` cannot silently seed the wrong grade. Answers carry no evidence files and the Enrolls claim no standards.
 
 ## Transactions and MinIO consistency
 
