@@ -25,8 +25,11 @@ Staging is released from a laptop with `deploy/staging/Makefile`, which mirrors 
 ```bash
 make -C deploy/staging diff HOST=<ssh host>      # what would change or be deleted
 make -C deploy/staging migrate HOST=<ssh host>   # first, only if schema.ts changed
+make -C deploy/staging seed HOST=<ssh host>      # after migrate, only if seed_data/ changed
 make -C deploy/staging deploy HOST=<ssh host>
 ```
+
+`seed` copies the laptop's `seed_data/` to the server, because the directory is not in Git, and runs `db:seed` with the code at the tag. It asks you to type `seed <host>` before it starts, because the seed overwrites every seeded row and staff password, and deletes any other account that holds the fixed admin email (see [database.md](database.md#seed-data)).
 
 `deploy/staging/compose.staging.yml` records what the server runs differently from `docker-compose.yaml`: `migrate-dev` is a no-op, so nothing pushes schema or seeds on `up`, and Nginx uses the development config, with no API-key gate, on the server's LAN address. `deploy/staging/rsync-exclude` protects server-only files, including `docker.env` and `seed_data/`, from the mirror's deletes.
 

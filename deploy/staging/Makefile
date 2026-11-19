@@ -2,6 +2,7 @@
 #
 #   make -C deploy/staging deploy HOST=<ssh host>        # every time: sync … check
 #   make -C deploy/staging migrate HOST=<ssh host>       # first, if schema.ts changed
+#   make -C deploy/staging seed HOST=<ssh host>          # after migrate, when seed_data/ changed
 #   make -C deploy/staging rollback HOST=<ssh host> TAG=<sha>
 #
 # Every target deploys a commit, never the working tree: TAG defaults to the
@@ -33,11 +34,12 @@ ifneq ($(origin HOST),command line)
 $(error HOST is required: make $(MAKECMDGOALS) HOST=<ssh host>)
 endif
 endif
-.PHONY: help diff sync build run migrate check deploy rollback ps logs dc down
+.PHONY: help diff sync build run migrate seed check deploy rollback ps logs dc down
 
 help:
 	@echo 'Deploy:     deploy           (sync, build, run, check)'
 	@echo 'Schema:     migrate          (db:push, run before deploy when schema.ts changed)'
+	@echo 'Seed:       seed             (db:seed from the laptop'"'"'s seed_data/; overwrites seeded rows)'
 	@echo 'Roll back:  rollback TAG=<sha>'
 	@echo 'Steps:      diff  sync  build  run  check'
 	@echo 'Operate:    ps  logs  dc ARGS="<compose args>"'
@@ -79,6 +81,18 @@ run: build
 # ssh -t keeps drizzle-kit's data-loss prompts answerable.
 migrate: build
 	ssh -t $(HOST) "$(DC) up -d --wait postgres redis && $(DC) run --rm --no-deps api-dev bun run db:push"
+
+# seed_data/ is gitignored, so it comes from the laptop's working tree, not TAG.
+# The seed upserts every seeded row, re-hashes every seeded staff password, and
+# deletes any other account holding the fixed admin email, so it asks first.
+# It runs the code at TAG, built here, against the schema already pushed.
+seed:
+	@[ -f $(ROOT)/seed_data/provinces.csv ] || { echo 'No seed_data/ in $(ROOT).' >&2; exit 1; }
+	@read -rp 'Seeding overwrites seeded rows and staff passwords on $(HOST). Type "seed $(HOST)" to continue: ' a; \
+	[ "$$a" = 'seed $(HOST)' ] || { echo 'Not seeded.' >&2; exit 1; }
+	$(MAKE) build
+	rsync -az --delete $(ROOT)/seed_data/ $(HOST):$(D)/seed_data/
+	ssh -t $(HOST) "$(DC) up -d --wait postgres && $(DC) run --rm --no-deps api-dev bun run db:seed"
 
 # Runs them all, then fails if any failed.
 check:
