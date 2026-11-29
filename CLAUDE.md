@@ -26,10 +26,9 @@ database but writes to one when `DATABASE_URL` is reachable — treat it as an i
 `docs/testing.md` owns the file counts.
 
 ```bash
-# Isolated only — safe anywhere. 458 pass / 1 skip / 0 fail as of 2026-11-11 (macOS, Bun 1.3.6).
-# Bun runs the files in filesystem order, not this order; when auth-dev-bypass's
-# `utilities: () => ({})` stub loads before evaluation-period.test.ts (seen on Linux), that file's
-# 8 getReviewerFiscalYear tests fail.
+# Isolated only — safe anywhere. 458 pass / 1 skip / 0 fail as of 2026-11-29 (Linux, Bun 1.3.6).
+# Bun runs the files in filesystem order, not this order, and never restores `mock.module`, so a
+# failure that appears only in the combined run is usually mock leakage — see docs/testing.md.
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
   src/routes/admins/factories/index.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \

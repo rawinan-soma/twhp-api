@@ -10,7 +10,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 - **19 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
-- The 20 isolated files were run together on 2026-11-11 with Bun 1.3.6: **458 passed, 1 skipped, 0 failed across 20 files.** The run count exceeds the declared count because several files generate cases from tables.
+- The 20 isolated files were run together on 2026-11-29 with Bun 1.3.6 on Linux: **458 passed, 1 skipped, 0 failed across 20 files.** The run count exceeds the declared count because several files generate cases from tables.
 - **The guards failure seen earlier on 2026-11-11 is fixed:** `src/middleware/guards.test.ts` › `role guards on every autoloaded route > DOED: PATCH /twhp/api/admins/factories/validate/:id`. The test expects anonymous → 401 and Factory/Provincial/Evaluator → 403, but every caller, anonymous included, gets 400, which the test counts as "past the guard". The route's JSON-only `parse` hook (#65) runs before the role guard and rejects the probe's multipart body. It is not an authorization bypass, because the handler never runs, but a caller without access learns about the body format before it gets 401 or 403. #71 moved the body check after the guard and added `src/routes/admins/factories/index.test.ts` to pin the order ([#69](https://github.com/rawinan-soma/twhp-api/issues/69)).
 - The skip is an `it.skipIf(!hostIsBangkok)` case in `src/utils.fiscal-year.test.ts`; it runs only on a host whose time zone is Bangkok.
 - The integration tests were **not run** during this refresh. Their setup performs real inserts and deletes against `DATABASE_URL`, whose test preload fallback names the ordinary local `twhp` database.
@@ -107,14 +107,14 @@ bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.tes
   src/utils.fiscal-year.test.ts
 ```
 
-Observed on 2026-11-11 with Bun 1.3.6 on macOS: **458 pass, 1 skip, 0 fail.** The run can print `[ioredis] Unhandled error event` lines because module-level imports create a Redis client that finds no server; they do not fail the run.
+Observed on 2026-11-29 with Bun 1.3.6 on Linux, and on 2026-11-11 on macOS: **458 pass, 1 skip, 0 fail.** The run can print `[ioredis] Unhandled error event` lines because module-level imports create a Redis client that finds no server; they do not fail the run.
 
 ### Mock leakage between files
 
 `mock.module(...)` replacements are process-global and Bun never restores them, so one file's stub is visible to every file that loads after it in the same run. Bun loads files in filesystem order, not command-line order, so the result can differ between machines:
 
-- `src/service/auth-dev-bypass.test.ts` replaces `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`. When it loads before `src/service/evaluation-period.test.ts`, the 8 `getReviewerFiscalYear` tests in that file fail. This was seen on Linux; on macOS on 2026-11-11 the combined run passed them. Each file passes alone.
-- `src/service/authentication.2fa.test.ts` replaces `../utils`, `../queue/email`, `../drizzle`, and `../config` in the same way.
+- `src/service/auth-dev-bypass.test.ts` replaces `../config`, `../queue/email`, and `../drizzle`. It no longer replaces `../utils`. It imports the real module and stubs `Redis.prototype.connect` during that import, so the module-level Redis client does not connect. Until [#73](https://github.com/rawinan-soma/twhp-api/issues/73) it replaced `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`, and on Linux it loaded before `src/service/evaluation-period.test.ts`, whose 8 `getReviewerFiscalYear` tests then failed.
+- `src/service/authentication.2fa.test.ts` replaces `../utils` with `{ redisConnector }` only, and also replaces `../queue/email`, `../drizzle`, and `../config`. A file that first loads `../utils` after it fails to import `utilities` or `evaluationPeriodApplies`. On Linux on 2026-11-29 it loaded after every file that needs the real module, so the combined run passed. That is an accident of filesystem order, not a guarantee.
 
 If a test fails in the combined run but passes alone, suspect leakage first and fall back to one process per file:
 
