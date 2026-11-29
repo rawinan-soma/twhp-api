@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import Redis from "ioredis";
 
 // `isDevOtpBypass` closes over the imported `env` object and reads it at call-time,
 // so a single mutable fake env lets us drive every case (002 acceptance criteria).
-const fakeEnv: { DEV_SKIP_OTP: boolean; COOKIE_SECURE: boolean; DEV_BYPASS_SECRET: string } = {
+const fakeEnv = {
   DEV_SKIP_OTP: false,
   COOKIE_SECURE: false,
   DEV_BYPASS_SECRET: "",
+  // `../utils` builds a MinIO client at module load, and the client rejects a missing endpoint.
+  MINIO_ENDPOINT: "localhost",
 };
 
-// Prevent the real service's eager Redis/BullMQ/PG construction during import.
+// Prevent the real service's eager BullMQ/PG construction during import.
 mock.module("../config", () => ({ env: fakeEnv }));
-mock.module("../utils", () => ({ redisConnector: {}, utilities: () => ({}) }));
 // Process-global and never restored — see the note in authentication.2fa.test.ts. `close` is
 // required by the evaluator-review integration suites' afterAll hooks.
 mock.module("../queue/email", () => ({
@@ -18,7 +20,10 @@ mock.module("../queue/email", () => ({
 }));
 mock.module("../drizzle", () => ({ db: {} }));
 
+// `../utils` stays real: a `mock.module` stub would replace `utilities()` for every later test file.
+const connect = spyOn(Redis.prototype, "connect").mockResolvedValue();
 const { authenticationService } = await import("./authentication");
+connect.mockRestore();
 
 const SECRET = "s3cr3t-dev-key";
 
