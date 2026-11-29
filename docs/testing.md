@@ -1,6 +1,6 @@
 # Testing
 
-This project uses Bun's built-in `bun:test` runner for isolated, HTTP-component, schema, and PostgreSQL integration tests. This page describes the repository as verified on 2026-11-11 on branch `docs/sync-with-staging` (macOS, Bun 1.3.6); it does not imply that the full suite is green. The previous refresh was 2026-09-02, when the repository had 18 test files.
+This project uses Bun's built-in `bun:test` runner for isolated, HTTP-component, schema, and PostgreSQL integration tests. This page describes the repository as verified on 2026-11-11 on branch `docs/sync-with-staging` (macOS, Bun 1.3.6), with the combined isolated run and the mock-leakage notes rechecked on Linux on 2026-11-29; it does not imply that the full suite is green. The previous refresh was 2026-09-02, when the repository had 18 test files.
 
 For environment setup and service ports, see [Development](./development.md). For database lifecycle and schema guidance, see [Database](./database.md). Unresolved quality risks are tracked in [Technical debt](./technical-debt.md).
 
@@ -113,7 +113,7 @@ Observed on 2026-11-29 with Bun 1.3.6 on Linux, and on 2026-11-11 on macOS: **45
 
 `mock.module(...)` replacements are process-global and Bun never restores them, so one file's stub is visible to every file that loads after it in the same run. Bun loads files in filesystem order, not command-line order, so the result can differ between machines:
 
-- `src/service/auth-dev-bypass.test.ts` replaces `../config`, `../queue/email`, and `../drizzle`. It no longer replaces `../utils`. It imports the real module and stubs `Redis.prototype.connect` during that import, so the module-level Redis client does not connect. Until [#73](https://github.com/rawinan-soma/twhp-api/issues/73) it replaced `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`, and on Linux it loaded before `src/service/evaluation-period.test.ts`, whose 8 `getReviewerFiscalYear` tests then failed.
+- `src/service/auth-dev-bypass.test.ts` replaces `../config`, `../queue/email`, and `../drizzle`. It no longer replaces `../utils`. It imports the real module and stubs `Redis.prototype.connect` during that import, so the module-level Redis client does not connect at import. That client keeps the default host from the fake config, so a later file that sends it a Redis command would try to connect then. Until [#73](https://github.com/rawinan-soma/twhp-api/issues/73) it replaced `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`, and on Linux it loaded before `src/service/evaluation-period.test.ts`, whose 8 `getReviewerFiscalYear` tests then failed.
 - `src/service/authentication.2fa.test.ts` replaces `../utils` with `{ redisConnector }` only, and also replaces `../queue/email`, `../drizzle`, and `../config`. A file that first loads `../utils` after it fails to import `utilities` or `evaluationPeriodApplies`. On Linux on 2026-11-29 it loaded after every file that needs the real module, so the combined run passed. That is an accident of filesystem order, not a guarantee.
 
 If a test fails in the combined run but passes alone, suspect leakage first and fall back to one process per file:

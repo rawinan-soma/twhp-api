@@ -142,7 +142,7 @@ bun run start
 bun run worker
 
 # Safe isolated tests — all 20 files, one process
-# (458 pass / 1 skip / 0 fail as of 2026-11-11; see docs/testing.md)
+# (458 pass / 1 skip / 0 fail as of 2026-11-29 on Linux; see docs/testing.md)
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
   src/routes/admins/factories/index.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \

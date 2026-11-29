@@ -11,7 +11,7 @@ const fakeEnv = {
   MINIO_ENDPOINT: "localhost",
 };
 
-// Prevent the real service's eager Redis/BullMQ/PG construction during import.
+// Prevent the real service's eager BullMQ/PG construction during import.
 mock.module("../config", () => ({ env: fakeEnv }));
 // Process-global and never restored — see the note in authentication.2fa.test.ts. `close` is
 // required by the evaluator-review integration suites' afterAll hooks.
