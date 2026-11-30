@@ -108,7 +108,7 @@ describe("every fiscal-scoped read endpoint composes FiscalYearQuery", () => {
 
 describe("non-fiscal endpoints do NOT gain fiscalYear", () => {
   it("the question set is bounded and year-independent", async () => {
-    const { hooks } = await routeOf("../routes/factories/assessments/index", "/questions");
+    const { hooks } = await routeOf("../routes/factories/assessments/questions/index", "");
 
     expect(Object.keys(hooks?.query?.properties ?? {})).not.toContain("fiscalYear");
   });

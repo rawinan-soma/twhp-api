@@ -1,7 +1,7 @@
 import { t } from "elysia";
 import type { App } from "../../..";
 import { factoryGuard } from "../../../middleware/guards";
-import { BaseAnswerSelect, BaseCoverSelect, BaseQuestionSelect } from "../../../schema";
+import { BaseAnswerSelect, BaseCoverSelect } from "../../../schema";
 import {
   CreateAnswerWithFilesSchema,
   NegotiateAnswerSchema,
@@ -10,7 +10,6 @@ import {
 import { FiscalYearQuery } from "../../../schema/fiscal-year";
 import { answerService } from "../../../service/answer";
 import { coverService } from "../../../service/cover";
-import { questionService } from "../../../service/question";
 
 export default (app: App) =>
   app.group("", { detail: { tags: ["factories"] } }, (group) =>
@@ -66,16 +65,6 @@ export default (app: App) =>
               }),
             }),
           },
-        },
-      )
-      .get(
-        "/questions",
-        async () => {
-          return await questionService.getAllQuestions();
-        },
-        {
-          detail: { description: "ดึงข้อมูลคำถาม" },
-          response: { 200: t.Array(BaseQuestionSelect) },
         },
       )
       .get(

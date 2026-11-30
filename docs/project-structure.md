@@ -96,7 +96,7 @@ Each module default-exports a function accepting the inferred `App` type. Route 
 | `src/routes/location/` | Public geographic lookup |
 | `src/routes/file/` | Authenticated presigned file URL |
 
-Do not derive the complete endpoint from filenames alone. A route file may add suffixes such as `covers`, `questions`, `answers`, `answers/negotiate`, or `submission` in its Elysia method calls. Consult the route source or `docs/api/openapi.json`.
+Do not derive the complete endpoint from filenames alone. A route file may add suffixes such as `covers`, `answers`, `answers/negotiate`, or `submission` in its Elysia method calls. Consult the route source or `docs/api/openapi.json`.
 
 `POST /factories/assessments/answers/negotiate` still exists, but since [ADR-0012](adr/0012-score-changes-are-terminal.md) both of its actions are refused on a settled score change; it is reachable only for redoing a hard reject. The path name predates that decision.
 
