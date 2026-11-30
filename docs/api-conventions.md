@@ -33,6 +33,7 @@ Paths in this section omit the common `/twhp/api` prefix.
 | `POST /authentication/reset-password-request` | Public |
 | `POST /authentication/reset-password` | Public |
 | `POST /authentication/accept-invitation` | Public |
+| `GET /factories/assessments/questions` | Any authenticated role |
 | Other `/factories/**` routes | `Factory` role |
 | `/admins/**` | `DOED` role |
 | `/evaluators/**` | `Evaluator` role |

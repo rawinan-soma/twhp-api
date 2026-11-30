@@ -121,13 +121,13 @@ No additional unguarded application routes were found in the current `src/routes
 - `GET /authentication`
 - `POST /authentication/logout`
 - `GET /file/presigned-url?fileName=...`
+- `GET /factories/assessments/questions`
 
 ### Factory only
 
 - `PATCH /factories`
 - `GET|POST|PATCH /factories/enrolls`
 - `GET|POST /factories/assessments/covers`
-- `GET /factories/assessments/questions`
 - `GET|POST|PATCH /factories/assessments/answers`
 - `POST /factories/assessments/answers/negotiate`
 - `POST /factories/assessments/submission`
