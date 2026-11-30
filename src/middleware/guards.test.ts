@@ -27,6 +27,7 @@ const exact: Record<string, Access> = {
   "GET /authentication": "authenticated",
   "POST /authentication/logout": "authenticated",
   "GET /file/presigned-url": "authenticated",
+  "GET /factories/assessments/questions": "authenticated",
 };
 
 const byPrefix: Record<string, RoleName> = {
