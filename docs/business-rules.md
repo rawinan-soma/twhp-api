@@ -80,14 +80,16 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-06a — Fiscal-year write authority
 
-- **Rule:** Writes target the current fiscal year. A closed year is writable by `Role.DOED` and by
-  `Role.Evaluator` at level `ODPC` without expiry, and never by a Factory, which finishes self-evaluation
-  before the rollover. Every evaluator level may also save verdicts (not finalize) in the year that
-  just ended during the 31-day evaluation period (through 31 Oct), and staff reads default to that year.
+- **Rule:** Writes target the current fiscal year. A closed year is writable by `Role.DOED` without
+  expiry, and never by a Factory, which finishes self-evaluation before the rollover. Every evaluator
+  level may also save verdicts in the year that just ended during the 31-day evaluation period
+  (through 31 Oct), and staff reads default to that year. An ODPC Evaluator may also finalize that
+  year during the period. When the period ends, the year is closed to every Evaluator level, ODPC
+  included (changed 2026-12-02, #78; ODPC previously had no deadline).
   The optional `EVALUATION_PERIOD_END` config value extends that period's end (FY2569: to 31 Dec 2026);
   it is ignored unless it falls in the current fiscal year and after the 31-day end.
 - **Implementation:** `assertYearWritable` in `src/service/evaluator-review.ts` (review and finalize,
-  admitting `evaluationPeriodApplies`); `getReviewerFiscalYear` for staff-read defaults;
+  admitting `evaluationPeriodApplies`, then only `scope.kind === "national"`); `getReviewerFiscalYear` for staff-read defaults;
   `resolveWritableYear` in `src/service/answer.ts` refuses a non-current year on the four Factory paths.
   Hard rejects are refused during the evaluation period (`assertHardRejectAllowed`, on verdict save and finalize).
 - **Inputs/conditions:** the target Cover's Enrollment date, the caller's role and evaluator level,

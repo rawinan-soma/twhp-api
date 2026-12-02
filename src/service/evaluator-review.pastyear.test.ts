@@ -24,9 +24,10 @@ import { utilities } from "../utils";
 import { adminReviewerContext, createEvaluatorReviewService } from "./evaluator-review";
 
 /**
- * The fiscal-year write gate: a closed year is writable only by ODPC, except during the evaluation
- * period (1-31 Oct), when every reviewer level may write the year that just ended. The closed-year
- * cases pin the clock outside that period so they hold on any day the suite runs.
+ * The fiscal-year write gate: a closed year is writable only by a DOED admin, except during the
+ * evaluation period (through 31 Oct, or `EVALUATION_PERIOD_END` when set), when every reviewer level
+ * may write the year that just ended. The closed-year cases pin the clock outside that period so
+ * they hold on any day the suite runs.
  *
  * TEST STRATEGY — the gate runs AFTER `assertCoverAccess` and BEFORE the Answer lookup. That
  * ordering lets both branches be exercised without Answer or Question fixtures:
@@ -223,7 +224,7 @@ const messageOf = (result: unknown) => {
 
 /** The gate's refusal, distinguishable from every other failure on these paths. */
 const isClosedYearRefusal = (result: unknown) =>
-  messageOf(result)?.includes("is closed; only ODPC may write") ?? false;
+  messageOf(result)?.includes("is closed; only DOED may write") ?? false;
 
 const ONE_DAY_MS = 86_400_000;
 
@@ -256,9 +257,16 @@ describeDb("saveAnswerVerdict — closed fiscal year", () => {
     expect(messageOf(result)).toContain(`fiscal year ${PRIOR_FY} is closed`);
   });
 
+  it("refuses a native ODPC evaluator", async () => {
+    const result = await service.saveAnswerVerdict(priorCoverId, 1, ODPC, body);
+
+    expect(isClosedYearRefusal(result)).toBe(true);
+  });
+
   it.each([
     ["Mental", MENTAL],
     ["DOH", DOH],
+    ["ODPC", ODPC],
   ])("admits a %s evaluator on the prior year during the evaluation period", async (_name, reviewer) => {
     setSystemTime(INSIDE_PERIOD);
     const result = await service.saveAnswerVerdict(priorCoverId, 1, reviewer, body);
@@ -266,15 +274,9 @@ describeDb("saveAnswerVerdict — closed fiscal year", () => {
     expect(messageOf(result)).toBe("answer not found in this cover");
   });
 
-  it("allows a native ODPC evaluator through the gate", async () => {
+  it("allows a DOED admin, which is modelled as a national ODPC", async () => {
     // Reaching the Answer lookup is positive proof the gate let the caller through — that lookup
     // sits immediately downstream of it.
-    const result = await service.saveAnswerVerdict(priorCoverId, 1, ODPC, body);
-
-    expect(messageOf(result)).toBe("answer not found in this cover");
-  });
-
-  it("allows a DOED admin, which is modelled as a national ODPC", async () => {
     const result = await service.saveAnswerVerdict(priorCoverId, 1, adminReviewerContext(1), body);
 
     expect(messageOf(result)).toBe("answer not found in this cover");
@@ -329,10 +331,10 @@ describeDb("finalize — gate ordering", () => {
     expect(messageOf(result)).toBe("finalize is restricted to ODPC");
   });
 
-  it("lets an ODPC evaluator past the year gate on a closed year", async () => {
+  it("refuses a native ODPC evaluator on a closed year", async () => {
     const result = await service.finalize(priorCoverId, ODPC);
 
-    expect(isClosedYearRefusal(result)).toBe(false);
+    expect(isClosedYearRefusal(result)).toBe(true);
   });
 
   it("returns the existing 404 for an out-of-region ODPC", async () => {

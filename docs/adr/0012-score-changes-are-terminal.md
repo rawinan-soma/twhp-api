@@ -139,6 +139,21 @@ Kill switch: unset `EVALUATION_PERIOD_END` and redeploy, and the 31-day rule app
 year the value is outside the current cycle and does nothing, so there is nothing to revert.
 Implemented in `evaluationPeriodApplies` in `src/utils.ts`.
 
+## Amendment — ODPC closed-year authority ends with the evaluation period
+
+Decided by the maintainer on 2026-12-02 (#78). Until then an ODPC Evaluator could save verdicts on,
+and finalize, a closed fiscal year with no deadline. Now an ODPC Evaluator may write to the year that
+just ended only while its evaluation period applies: through 31 Oct, or until
+`EVALUATION_PERIOD_END` when that value applies. A FY2570 Cover is writable until 1 Nov 2027 00:00
+Bangkok. FY2569 keeps its extension to 31 Dec 2026. After the period, verdict save and finalize both
+return `403 fiscal year {N} is closed; only DOED may write to it`. The message changed from
+`only ODPC may write to it`, which no longer described the rule.
+
+A DOED admin is unchanged. It reviews as a national ODPC (`scope.kind === "national"`) and may write
+to any closed year with no deadline, so a Cover that an ODPC Evaluator did not finish in time is
+finalized by DOED. Region scoping is unchanged: an out-of-region caller still receives
+`404 cover not found`. Implemented in `assertYearWritable` in `src/service/evaluator-review.ts`.
+
 ## Provenance
 
 Delivered as intent `score-change-finality`, runs `run-twhp-elysia-005` through `-010`. Each run's

@@ -57,7 +57,8 @@ const deleteFileStrict = async (fileName: string | null) => {
  * ended: 1 Oct up to 1 Nov 00:00 Bangkok, i.e. through 31 Oct of the next fiscal year.
  *
  * Relative to the rollover so it recurs every year. Factories get no such window: they finish
- * self-evaluation within the fiscal year. ODPC may write to a closed year without expiry.
+ * self-evaluation within the fiscal year. Once the period ends, only a DOED admin may write to the
+ * closed year; an ODPC Evaluator's authority ends with the period.
  */
 export const EVALUATION_DAYS = 31;
 

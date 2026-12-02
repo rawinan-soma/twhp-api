@@ -8,7 +8,7 @@ MODEL="$SKILL/model"
 JAR="$ROOT/tools/tla2tools.jar"
 TLC_VERSION="v1.7.4"
 TLC_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
-SYNC_COMMIT="e0bed76"
+SYNC_COMMIT="cd9bc02"
 COVERED=(src/service/evaluator-review.ts src/service/answer.ts src/utils.ts)
 
 fetch_tlc() {

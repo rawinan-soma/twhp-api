@@ -200,12 +200,14 @@ Reads may address any fiscal year (see [Fiscal year](#fiscal-year)). **Writes ar
 |-------|-------------------------------|
 | Any evaluator or DOED admin | **Verdict saves only, during the evaluation period** — 1 Oct through 31 Oct, for the year that just ended (see below). Finalize remains ODPC-only |
 | DOED admin | **Yes**, on review and finalize. Does not expire |
-| Evaluator at level `ODPC` | **Yes**, within its existing region. Does not expire |
-| Evaluator at level `Mental` or `DOH` | No — refused with `fiscal year {N} is closed; only ODPC may write to it` |
+| Evaluator at level `ODPC` | **Only during the evaluation period**, on review and finalize, within its existing region. After the period: refused with `403 fiscal year {N} is closed; only DOED may write to it` |
+| Evaluator at level `Mental` or `DOH` | Only verdict saves during the evaluation period. After the period: refused with the same `403` |
 | Provincial Officer | No — has no write path |
 | Factory | **No.** Closed years are refused with `fiscal year {N} is closed to factories`; there is no grace window |
 
 The target year of an evaluator write is read from the Cover's Enrollment; it is never named by the request. A request that could nominate its own year could relabel which year it is editing.
+
+The ODPC deadline is the end of the evaluation period of that year: a FY2570 Cover is writable by an ODPC Evaluator until 1 Nov 2027 00:00 Bangkok, or until `EVALUATION_PERIOD_END` when it applies. Before 2026-12-02 (#78) an ODPC Evaluator had no deadline, and the refusal message read `only ODPC may write to it`.
 
 Region scope is unchanged by any of this. Authority over a closed year does not widen geographic reach, and an out-of-region caller receives the existing `404 cover not found` rather than a year-related message — so no caller learns that a Cover exists in a particular year.
 
@@ -237,7 +239,7 @@ The other factory write endpoints (`POST /factories/assessments/covers`, `POST` 
 
 **Nothing happens at the rollover.** A Cover still `in_progress` stays `in_progress`, permanently. There is no sweep, no scheduled job, no persisted expiry marker, and no terminal status — `coverStatus` has exactly three values and none was added.
 
-Expiry is a change in *who may write*, not in *what the Cover is*. Such a Cover remains readable by every role within its normal scope, remains writable by DOED and ODPC without deadline, and remains non-scorable exactly as any `in_progress` Cover already was.
+Expiry is a change in *who may write*, not in *what the Cover is*. Such a Cover remains readable by every role within its normal scope, remains writable by every Evaluator level during its evaluation period and by DOED without deadline (an ODPC Evaluator's authority ends with the period, #78), and remains non-scorable exactly as any `in_progress` Cover already was.
 
 #### Breaking change
 

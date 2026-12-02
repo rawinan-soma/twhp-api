@@ -81,6 +81,10 @@ export const adminReviewerContext = (accountId: number): ReviewerContext => ({
   scope: { kind: "national" },
 });
 
+/** True for the context `adminReviewerContext` builds: the only reviewer with closed-year authority. */
+export const isDoedAdmin = (reviewer: ReviewerContext) =>
+  reviewer.level === "ODPC" && reviewer.scope.kind === "national";
+
 export const createEvaluatorReviewHelper = (database: typeof db) => {
   const assertCoverInRegion = async (coverId: number, region: number) => {
     const row = await database
@@ -172,9 +176,10 @@ export const createEvaluatorReviewHelper = (database: typeof db) => {
   /**
    * Gate on the fiscal year of the target Cover.
    *
-   * A closed year is writable only by ODPC — natively, or by a DOED admin, which
-   * `adminReviewerContext` already models as a national ODPC. The one exception is the evaluation
-   * period (1-31 Oct): the year that just ended is writable by every level.
+   * The year that just ended stays writable by every reviewer level until its evaluation period ends
+   * (31 Oct, or `EVALUATION_PERIOD_END`). After that a closed year is writable only by a DOED admin,
+   * which `adminReviewerContext` models as a national ODPC. A region-scoped ODPC Evaluator has no
+   * authority past the evaluation period.
    *
    * The target year comes from the Cover, never from the request. If a write could nominate its own
    * year, a caller could relabel which year it is editing and bypass this gate entirely.
@@ -186,20 +191,17 @@ export const createEvaluatorReviewHelper = (database: typeof db) => {
     const targetYear = await fiscalYearOfCover(coverId);
     if (targetYear === null) return status(404, { message: "cover not found" });
 
-    // Unchanged for every level while the year is open. A blanket ODPC-only rule here would strip
-    // Mental and DOH of their legitimate current-year review work.
+    // The year is open: every level may write. The closed-year rule below must not reach here, or
+    // Mental, DOH and region-scoped ODPC would lose their current-year review work.
     if (targetYear === utilities().getFiscalYear().fiscalYear) return null;
 
-    // The year just ended stays open to every reviewer level through 31 Oct.
     if (utilities().evaluationPeriodApplies(targetYear)) return null;
 
-    if (reviewer.level !== "ODPC") {
-      return status(403, {
-        message: `fiscal year ${targetYear} is closed; only ODPC may write to it`,
-      });
-    }
+    if (isDoedAdmin(reviewer)) return null;
 
-    return null;
+    return status(403, {
+      message: `fiscal year ${targetYear} is closed; only DOED may write to it`,
+    });
   };
 
   return {

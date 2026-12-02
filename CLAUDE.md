@@ -191,7 +191,8 @@ All enrollment/cover queries are scoped to the current fiscal year (Oct 1 – Se
 **Evaluation period.** The fiscal year that just ended stays under evaluation for 31 days after the
 Oct 1 rollover (through 31 Oct, `EVALUATION_DAYS`). During it, every reviewer level may save
 verdicts on that year (`finalize` stays ODPC-only), and the nine staff list endpoints default to it
-when `?fiscalYear` is omitted. Staff-side list reads use `utilities().getReviewerFiscalYear()`;
+when `?fiscalYear` is omitted. When it ends, the year is closed to every Evaluator level, ODPC
+included (`403`); only a DOED admin (`scope.kind === "national"`) may still write to it (#78). Staff-side list reads use `utilities().getReviewerFiscalYear()`;
 factory-side reads and writes keep `getFiscalYear()`. Hard rejects are refused during it (verdict save and
 finalize return 400), since factories cannot edit a closed year. Factories have no grace: they finish
 self-evaluation before the rollover (`resolveWritableYear`). The default window is relative to the
