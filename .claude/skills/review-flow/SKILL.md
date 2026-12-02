@@ -84,7 +84,7 @@ shortest path in plain words, and draws the state chart when the check passes.
 | `HardReject(a)` | `saveAnswerVerdict` with reject, `assertHardRejectAllowed` |
 | `Finalize` | `evaluatorReviewService.finalize` |
 
-Sync commit: `e0bed76` (2026-11-06). The model was last confirmed to describe the covered code at
+Sync commit: `cd9bc02` (2026-12-02). The model was last confirmed to describe the covered code at
 this commit. `check.sh` holds the same value in `SYNC_COMMIT`.
 
 ## When the code changes
