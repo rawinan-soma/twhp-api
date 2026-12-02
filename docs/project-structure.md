@@ -199,7 +199,7 @@ The suite includes both unit tests and PostgreSQL integration tests. Integration
 | `docker-compose.yaml` | Development, staging, and production service topology |
 | `drizzle.config.ts` | Drizzle Kit configuration |
 | `nginx/` | Development and templated staging/production proxy configuration |
-| `deploy/staging/`, `deploy/production/` | Release helpers: Makefiles, staging Compose override, production backup/preflight/fit checks, and `invitations.sql`, the hand-run DDL that creates `Invitations` because production does not run `db:push` |
+| `deploy/staging/`, `deploy/production/` | Release helpers: Makefiles, staging Compose override, production backup/preflight/fit checks, and the hand-run DDL that production needs because it does not run `db:push`: `invitations.sql` creates `Invitations`, `enroll-evaluators-nullable.sql` makes the `Enrolls` evaluator ids optional |
 | `seed_data/` | CSV/JSON inputs used by `src/drizzle/seed.ts`; ignored and absent from Git, so supplied out of band |
 | `scripts/gen-api-docs.ts` | Generates static Markdown/HTML from OpenAPI |
 | `CONTEXT.md` | Detailed domain context and current workflow vocabulary |

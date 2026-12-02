@@ -389,7 +389,7 @@ This is confirmed current behavior. Declaring a `201` response schema does not s
 
 Declared error unions are also incomplete. Current examples include:
 
-- enrollment creation can return `invalid factory id` or `evaluators not found`;
+- enrollment creation can return `invalid factory id`;
 - login challenge creation can return `account has no email address configured`;
 - answer save/update/negotiate can return shorter `choice N requires file_N_1` messages;
 - admin factory update documents `admin not found` but returns `factory not found`;

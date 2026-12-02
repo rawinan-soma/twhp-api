@@ -41,7 +41,7 @@ These statements describe consistent repository structure, not production availa
 - Business policy documents conflict with code on standard-question acceptance, `n/a`, and some state gates (Gold special-question gating is settled — ADR-0014).
 - ADR-0012 withdrew the factory's right to contest a score. The `accept` branch in `answer.ts` is retained but unreachable for score changes, pending confirmation that no deployed frontend still calls it — confirm this with the frontend owner before removing it.
 - MinIO changes and PostgreSQL transactions are not atomic; failures can leave missing or orphaned evidence.
-- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL such as `deploy/production/invitations.sql`. `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
+- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL in `deploy/production/` (`invitations.sql`, `enroll-evaluators-nullable.sql`). `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
 - A clean clone lacks ignored/untracked `seed_data/`, although image build and seeding require it.
 - An empty rendered `NGINX_API_KEY` can make the staging/production proxy accept a missing API-key header.
 - Health checks are liveness-only; there is no CI, readiness check, worker health check, or tested restore. `deploy/production/` adds a manual release with a pre-release `pg_dump` and an image rollback, but no restore procedure.
@@ -98,7 +98,7 @@ Work since 2026-11-06 is tracked in GitHub Issues and merged through pull reques
 | Region and province filters (#39) | Admin lists filter by region and province; Evaluator lists filter by province inside the region; location data exposes `health_region` | — |
 | Scoped role guards (#41) | `requireRoles` now reaches routes that mount a guard; an access-matrix test covers every route | — |
 | Factory Name Search (#55) | Optional `?search=` on the nine staff lists, matching a fragment of the Thai or English name | — |
-| Staff Invitations (#61) | Admin invites Evaluators and Provincial Officers; resend, correct, cancel; `GET /admins/staff`; public `accept-invitation`; new Enrollments record the newest Evaluator per level | [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) |
+| Staff Invitations (#61) | Admin invites Evaluators and Provincial Officers; resend, correct, cancel; `GET /admins/staff`; public `accept-invitation` | [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) |
 | Prior Awards (#65) | DOED approval can record gold-tier awards from fiscal years 2023–2025 CE (FY2566–FY2568) in the same transaction | ADR-0014 (amendment 2026-11-10) |
 | Atomic profile updates (#67) | Factory and DOED profile updates write only supplied fields, in one transaction | — |
 

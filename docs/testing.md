@@ -6,7 +6,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 
 ## Current status
 
-- **55 test files and about 736 declared test cases** were found.
+- **55 test files and about 739 declared test cases** were found.
 - **20 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
@@ -51,7 +51,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/verdictEmail.test.ts` | 6 | Verdict-email cc selection and finished-job payload |
 | `src/utils.fiscal-year.test.ts` | 28 | Bangkok Sep 30/Oct 1 boundaries, leap years, host-timezone independence, single clock read (1 skipped unless the host is in Bangkok time) |
 
-### PostgreSQL integration tests (35 files, about 492 declared)
+### PostgreSQL integration tests (35 files, about 495 declared)
 
 | File | Declared | Scope |
 |---|---:|---|
@@ -68,7 +68,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/concurrent-years.integration.test.ts` | 12 | A Factory holding a prior-year and a current-year enrollment/Cover at once |
 | `src/service/dropdown-data.integration.test.ts` | 5 | `health_region` on province dropdown data and the Evaluator's own region |
 | `src/service/enroll-score-province-filter.evaluator.integration.test.ts` | 21 | Evaluator enrollment and score lists filtered by province |
-| `src/service/enroll.integration.test.ts` | 24 | Latest Cover status, filtering, scope composition, and response schemas |
+| `src/service/enroll.integration.test.ts` | 27 | Latest Cover status, filtering, scope composition, response schemas, and Enrollments stored without Evaluator ids (#82) |
 | `src/service/enroll.lockout.integration.test.ts` | 11 | Gold-tier enrollment lockout |
 | `src/service/evaluator-detail-region-scope.integration.test.ts` | 6 | Evaluator factory/enrollment detail reads limited to the Evaluator's region |
 | `src/service/evaluator-review.integration.test.ts` | 21 | Reviewer resolution, regional/category scope, province-scoped reviewer context, and provincial redaction |

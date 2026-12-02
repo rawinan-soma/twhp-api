@@ -46,7 +46,7 @@ src/
 ├── worker/         BullMQ consumer + Nodemailer templates
 └── test/           Bun test preload (setup.ts) and shared test harnesses
 
-deploy/             staging and production release helpers (incl. production/invitations.sql)
+deploy/             staging and production release helpers (incl. hand-run production/*.sql)
 docs/               maintainer handover documentation (start here)
 docs/adr/           accepted architecture decisions, 0001–0015
 CONTEXT.md          domain vocabulary and the current review/score model
