@@ -239,7 +239,7 @@ The other factory write endpoints (`POST /factories/assessments/covers`, `POST` 
 
 **Nothing happens at the rollover.** A Cover still `in_progress` stays `in_progress`, permanently. There is no sweep, no scheduled job, no persisted expiry marker, and no terminal status — `coverStatus` has exactly three values and none was added.
 
-Expiry is a change in *who may write*, not in *what the Cover is*. Such a Cover remains readable by every role within its normal scope, remains writable by DOED and ODPC without deadline, and remains non-scorable exactly as any `in_progress` Cover already was.
+Expiry is a change in *who may write*, not in *what the Cover is*. Such a Cover remains readable by every role within its normal scope, remains writable by every Evaluator level during its evaluation period and by DOED without deadline (an ODPC Evaluator's authority ends with the period, #78), and remains non-scorable exactly as any `in_progress` Cover already was.
 
 #### Breaking change
 

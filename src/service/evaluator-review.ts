@@ -81,6 +81,10 @@ export const adminReviewerContext = (accountId: number): ReviewerContext => ({
   scope: { kind: "national" },
 });
 
+/** True for the context `adminReviewerContext` builds: the only reviewer with closed-year authority. */
+export const isDoedAdmin = (reviewer: ReviewerContext) =>
+  reviewer.level === "ODPC" && reviewer.scope.kind === "national";
+
 export const createEvaluatorReviewHelper = (database: typeof db) => {
   const assertCoverInRegion = async (coverId: number, region: number) => {
     const row = await database
@@ -187,13 +191,13 @@ export const createEvaluatorReviewHelper = (database: typeof db) => {
     const targetYear = await fiscalYearOfCover(coverId);
     if (targetYear === null) return status(404, { message: "cover not found" });
 
-    // Unchanged for every level while the year is open. A blanket ODPC-only rule here would strip
-    // Mental and DOH of their legitimate current-year review work.
+    // The year is open: every level may write. The closed-year rule below must not reach here, or
+    // Mental, DOH and region-scoped ODPC would lose their current-year review work.
     if (targetYear === utilities().getFiscalYear().fiscalYear) return null;
 
     if (utilities().evaluationPeriodApplies(targetYear)) return null;
 
-    if (reviewer.level === "ODPC" && reviewer.scope.kind === "national") return null;
+    if (isDoedAdmin(reviewer)) return null;
 
     return status(403, {
       message: `fiscal year ${targetYear} is closed; only DOED may write to it`,

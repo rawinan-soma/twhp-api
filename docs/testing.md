@@ -11,6 +11,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
 - The 20 isolated files were run together on 2026-11-11 with Bun 1.3.6: **458 passed, 1 skipped, 0 failed across 20 files.** The run count exceeds the declared count because several files generate cases from tables.
+- On 2026-12-02 (Linux, #78 branch off `staging`) the same 20 files gave **459 passed, 1 skipped, 8 failed**. The 8 failures are `getReviewerFiscalYear` cases broken by the `auth-dev-bypass.test.ts` utils stub that #74 fixed on `main`; `staging` without #74 fails the same 8. With #74's test file the run gives 467 passed, 1 skipped, 0 failed.
 - **The guards failure seen earlier on 2026-11-11 is fixed:** `src/middleware/guards.test.ts` › `role guards on every autoloaded route > DOED: PATCH /twhp/api/admins/factories/validate/:id`. The test expects anonymous → 401 and Factory/Provincial/Evaluator → 403, but every caller, anonymous included, gets 400, which the test counts as "past the guard". The route's JSON-only `parse` hook (#65) runs before the role guard and rejects the probe's multipart body. It is not an authorization bypass, because the handler never runs, but a caller without access learns about the body format before it gets 401 or 403. #71 moved the body check after the guard and added `src/routes/admins/factories/index.test.ts` to pin the order ([#69](https://github.com/rawinan-soma/twhp-api/issues/69)).
 - The skip is an `it.skipIf(!hostIsBangkok)` case in `src/utils.fiscal-year.test.ts`; it runs only on a host whose time zone is Bangkok.
 - The integration tests were **not run** during this refresh. Their setup performs real inserts and deletes against `DATABASE_URL`, whose test preload fallback names the ordinary local `twhp` database.
@@ -23,9 +24,9 @@ Do not summarize the repository as having "no tests," and do not describe the fu
 
 ## Test inventory
 
-The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone. The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once.
+The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone; the `evaluation-period.routes.test.ts` row was recounted on 2026-12-02 (#78). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once.
 
-### Isolated tests (20 files, 442 executed)
+### Isolated tests (20 files, 451 executed)
 
 | File | Ran | Scope |
 |---|---:|---|

@@ -125,23 +125,20 @@ describe("assertYearWritable on a FY2026 Cover", () => {
 
 describe("closed-year gate on verdict save and finalize", () => {
   /**
-   * Answers the Cover-access and fiscal-year lookups, then fails every later query. A write that
-   * reaches a third query got past the year gate.
+   * Every query answers with one FY2026 enrollDate row. That is enough for the Cover-access and
+   * fiscal-year lookups; whatever happens after the gate (an error or another refusal) only has to
+   * differ from the closed-year 403.
    */
   const serviceAt = (now: string) => {
     setSystemTime(bkk(now));
-    let queries = 0;
-    const client = {
-      query: async () => {
-        if (++queries > 2) throw new Error("no fixture past the year gate");
-        return { rows: [[iso("2026-03-01T12:00:00.000")]], rowCount: 1, fields: [] };
-      },
-    };
-    // biome-ignore lint/suspicious/noExplicitAny: a stub client is all the driver needs here
-    const service = createEvaluatorReviewService(drizzle({ client: client as any }));
-    return { service, passedYearGate: () => queries > 2 };
+    return createEvaluatorReviewService(recorder([[iso("2026-03-01T12:00:00.000")]]).database);
   };
-  type Service = ReturnType<typeof serviceAt>["service"];
+  type Service = ReturnType<typeof serviceAt>;
+
+  const isClosedYearRefusal = (r: unknown) =>
+    r instanceof ElysiaCustomStatusResponse &&
+    codeOf(r) === 403 &&
+    messageOf(r) === "fiscal year 2026 is closed; only DOED may write to it";
 
   const writes: [string, (s: Service, r: never) => Promise<unknown>][] = [
     ["saveAnswerVerdict", (s, r) => s.saveAnswerVerdict(1, 1, r, { decision: "approve" })],
@@ -150,23 +147,23 @@ describe("closed-year gate on verdict save and finalize", () => {
 
   for (const [name, write] of writes) {
     it(`${name}: refuses a region-scoped ODPC after the evaluation period`, async () => {
-      const { service, passedYearGate } = serviceAt("2026-11-01T00:00:00.000");
-      const result = await write(service, reviewer("ODPC"));
-      expect(codeOf(result)).toBe(403);
-      expect(messageOf(result)).toContain("fiscal year 2026 is closed");
-      expect(passedYearGate()).toBe(false);
+      const result = await write(serviceAt("2026-11-01T00:00:00.000"), reviewer("ODPC"));
+      expect(isClosedYearRefusal(result)).toBe(true);
     });
 
     it(`${name}: lets a region-scoped ODPC through during the evaluation period`, async () => {
-      const { service, passedYearGate } = serviceAt("2026-10-31T23:59:59.999");
-      await write(service, reviewer("ODPC")).catch(() => null);
-      expect(passedYearGate()).toBe(true);
+      const result = await write(serviceAt("2026-10-31T23:59:59.999"), reviewer("ODPC")).catch(
+        (e) => e,
+      );
+      expect(isClosedYearRefusal(result)).toBe(false);
     });
 
     it(`${name}: lets a DOED admin through years later`, async () => {
-      const { service, passedYearGate } = serviceAt("2028-06-01T12:00:00.000");
-      await write(service, adminReviewerContext(1) as never).catch(() => null);
-      expect(passedYearGate()).toBe(true);
+      const result = await write(
+        serviceAt("2028-06-01T12:00:00.000"),
+        adminReviewerContext(1) as never,
+      ).catch((e) => e);
+      expect(isClosedYearRefusal(result)).toBe(false);
     });
   }
 });

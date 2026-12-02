@@ -25,8 +25,9 @@ import { adminReviewerContext, createEvaluatorReviewService } from "./evaluator-
 
 /**
  * The fiscal-year write gate: a closed year is writable only by a DOED admin, except during the
- * evaluation period (1-31 Oct), when every reviewer level may write the year that just ended. The
- * closed-year cases pin the clock outside that period so they hold on any day the suite runs.
+ * evaluation period (through 31 Oct, or `EVALUATION_PERIOD_END` when set), when every reviewer level
+ * may write the year that just ended. The closed-year cases pin the clock outside that period so
+ * they hold on any day the suite runs.
  *
  * TEST STRATEGY — the gate runs AFTER `assertCoverAccess` and BEFORE the Answer lookup. That
  * ordering lets both branches be exercised without Answer or Question fixtures:
