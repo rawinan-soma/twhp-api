@@ -38,7 +38,7 @@ maintainer rather than silently choosing.
 - `src/test/`: test preload plus shared harnesses (`authenticated-request.ts`,
   `route-access-matrix.ts`, `route-query.ts`, `staff-list-fixtures.ts`); not runtime code.
 - `deploy/`: staging and production release helpers, including the hand-run
-  `deploy/production/invitations.sql`.
+  `deploy/production/invitations.sql` and `deploy/production/awards-consecutive-years.sql`.
 - `.scratch/`: legacy issue tracker (tickets before 2026-11-06) and temporary investigation output, not runtime code. New issues go to GitHub Issues.
 - `.specs-fire/` and `memory-bank/`: intent, work-item, bolt, and per-run history. Read them for the
   reasoning behind a decision an ADR condenses; they are not runtime code.

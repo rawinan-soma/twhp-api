@@ -311,7 +311,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 - **Rule:** Points are 3/2/1/0; N/A is excluded. Percentage is `Math.round(achieved / (3 × scoredCount) × 100)`. Total combines raw Answers, not category percentages. Score is available for `in_review` and `finished`; list endpoints omit `in_progress`.
 - **Implementation:** `scoreHelpers.CHOICE_POINTS/scoreGroup/calculateBreakdown`; `scoreService`; ADR-0001; score tests.
 - **Inputs/conditions:** current-fiscal accessible Cover and current `Answers.selectedChoice` rows.
-- **Result:** on-demand nested Score Report; `grade` is the stored `Awards` value, null unless finished (or not yet awarded).
+- **Result:** on-demand nested Score Report; `grade` is the stored `Awards` value, null unless finished (or not yet awarded). `consecutiveYears` is the stored count of a `consec-gold` award, null for every other grade and for a `consec-gold` award stored before 2026-12-02 (ADR-0014, amended 2026-12-02).
 - **Edges/failure:** all-N/A/empty group returns zeros. AnswerLogs are not consulted. No completeness gate exists beyond Cover status. The breakdown is recomputed from current Answers, but the Grade is not: it is stored at finalize and does not change when rules or Answers later change.
 - **Failure behavior:** own missing Cover 404; own in-progress Cover 400; list path silently omits non-ready Covers.
 - **Risk of change:** Very high—published and historical results.

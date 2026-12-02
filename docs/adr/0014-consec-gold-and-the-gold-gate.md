@@ -147,3 +147,30 @@ it lost its claim to `consec-gold`.
   Cover, and an award cannot contradict an enrolment that already happened. The year bounds also keep
   it clear of the row finalize would later write.
 - No endpoint lists, edits or deletes a Prior Award. A correction after approval is a maintainer's SQL.
+
+## Amendment 2026-12-02: how many consecutive years a `consec-gold` award covers
+
+**Finalize now records, with a `consec-gold` award, how many consecutive years the gold-tier run
+covers, and the Score Report, the finalize response and the result email show it** (issue #80). The
+email reads `…ประเภท โล่ทองต่อเนื่อง N ปี`.
+
+- **Counting rule.** A plaque covers three fiscal years, so the gold-tier awards of one run sit three
+  years apart. For a `consec-gold` award in fiscal year Y, walk back Y − 3, Y − 6, … while the Factory
+  holds a gold-tier row in that year, and stop at the first year without one. The count is 3 × the
+  rows found: gold FY2570 then `consec-gold` FY2573 is 3; a further `consec-gold` in FY2576 is 6. A
+  gap ends the run, whatever lies behind it.
+- **Single reader.** The walk reads the Factory's actual `Awards` rows of any source (finalize,
+  backfill, Prior Award), never a count stored on an earlier row, so it is right where earlier rows
+  have no count. `awardHistory.consecutiveGoldTierYears` reads them in one query and shares the
+  gold-tier predicate with `heldGoldTierIn`; the walk itself is the pure `consecutiveGoldTierYears` in
+  `src/drizzle/grades.ts`. `computeGrade` is unchanged, and `consec-gold` is still decided from FY − 3
+  alone.
+- **Storage.** `Awards.consecutive_years` is a nullable integer, written only when finalize writes a
+  `consec-gold` row, in the same transaction, and never recomputed, like `grade` (ADR-0001, amended).
+  The check `Awards_consecutive_years_consec_gold` allows a non-null value only on a `consec-gold` row
+  and only above 0. A null on a `consec-gold` row is allowed.
+- **No backfill.** `consec-gold` rows written before this change, and Prior Awards, keep null; the
+  maintainer checks them by hand. The Score Report and finalize response return null for them, and the
+  email falls back to the label with no number.
+- Production does not run `db:push`: `deploy/production/awards-consecutive-years.sql` adds the column
+  and check by hand.

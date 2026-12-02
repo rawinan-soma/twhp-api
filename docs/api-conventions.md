@@ -428,7 +428,7 @@ Only ODPC, or a DOED admin acting as national ODPC, may finalize a cover. Finali
 2. promotes every answer that is not a hard reject and not already `finished` to `finished`, and writes each settled `verdictChoice` into `answers.selectedChoice`;
 3. for hard rejects only, deletes and nulls evidence, deletes and un-claims the standard certificates the question names, and returns answers scored from those certificates to `in_review`;
 4. writes a cover-status transition: `in_progress` when a hard reject exists, otherwise `finished`;
-5. calculates the grade and stores it in `Awards` in the same transaction as the `finished` log;
+5. calculates the grade and stores it in `Awards` in the same transaction as the `finished` log, with, for `consec-gold` only, how many consecutive years the award covers (`consecutiveYears` in the response, null for every other grade; ADR-0014, amended 2026-12-02);
 6. attempts to enqueue a result email to the factory account email, with the safety officer in cc.
 
 During the evaluation period, a hard reject is refused with 400 on verdict save and on finalize. See [ADR-0003](adr/0003-hierarchical-odpc-gated-cover-review.md), [ADR-0005](adr/0005-per-answer-verdict-save.md), and [ADR-0012](adr/0012-score-changes-are-terminal.md), which supersedes ADR-0006 and part of ADR-0004.

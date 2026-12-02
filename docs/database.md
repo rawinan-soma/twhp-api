@@ -262,6 +262,7 @@ There is no unique constraint on `enroll_id`.
 - `factory_id` — FK to `Factories.account_id`; delete `RESTRICT`, update cascade.
 - `fiscal_year int` — **Common Era** year the fiscal year ends in (FY2569 is `2026`). `CHECK` between 2000 and 2100 (`Awards_fiscal_year_range`), so a Buddhist Era year is rejected on the first bad write.
 - `grade Grades`.
+- `consecutive_years int NULL` — how many consecutive years a `consec-gold` award covers. Written only by finalize, with a `consec-gold` row, and never recomputed. `CHECK` `Awards_consecutive_years_consec_gold`: null, or `grade = 'consec-gold'` and above 0. Rows written before 2026-12-02 and Prior Awards are null (ADR-0014, amended 2026-12-02).
 - `cover_id int NULL` — FK to `Covers.id`; delete `RESTRICT`, so an awarded Cover cannot be deleted. Null for a backfilled row or a Prior Award, which have no Cover here.
 - `awarded_at timestamp(3) DEFAULT CURRENT_TIMESTAMP`.
 - Unique `Awards_factory_id_fiscal_year_key` on (`factory_id`, `fiscal_year`), and unique `Awards_cover_id_key` on `cover_id`. Postgres treats nulls as distinct, so many Cover-less rows coexist while each real Cover is awarded at most once.
