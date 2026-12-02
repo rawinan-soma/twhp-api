@@ -563,7 +563,11 @@ describe("#82 — a new enrollment leaves the evaluator ids empty", () => {
   const PARTIAL_ODPC_ID = 99951;
   const FACTORY = { staffed: 99973, empty: 99974, partial: 99975, history: 99976, read: 99977 };
   const EVALUATOR_IDS = [...Object.values(STAFFED_IDS), PARTIAL_ODPC_ID];
-  const NO_EVALUATORS = { evalDohId: null, evalMentalId: null, evalOdpcId: null };
+  type EvaluatorIds = Pick<
+    typeof enrolls.$inferSelect,
+    "evalDohId" | "evalMentalId" | "evalOdpcId"
+  >;
+  const NO_EVALUATORS: EvaluatorIds = { evalDohId: null, evalMentalId: null, evalOdpcId: null };
 
   const {
     factoryId: _factoryId,
@@ -606,11 +610,7 @@ describe("#82 — a new enrollment leaves the evaluator ids empty", () => {
       .insert(provinces)
       .values({ provinceId: scope.province, nameTh: "ทดสอบ", healthRegion: scope.region });
 
-  const evaluatorIdsOf = (row: {
-    evalDohId: number | null;
-    evalMentalId: number | null;
-    evalOdpcId: number | null;
-  }) => ({
+  const evaluatorIdsOf = (row: EvaluatorIds): EvaluatorIds => ({
     evalDohId: row.evalDohId,
     evalMentalId: row.evalMentalId,
     evalOdpcId: row.evalOdpcId,
@@ -692,11 +692,19 @@ describe("#82 — a new enrollment leaves the evaluator ids empty", () => {
 
     const byId = await enrollService.getEnrollById(id);
     expect(byId).not.toBeInstanceOf(ElysiaCustomStatusResponse);
-    expect(evaluatorIdsOf(byId as typeof enrolls.$inferSelect)).toEqual(NO_EVALUATORS);
+    expect(evaluatorIdsOf(byId as EvaluatorIds)).toEqual(NO_EVALUATORS);
     expect(Value.Check(BaseEnrollSelect, byId)).toBe(true);
 
     const byFactory = await enrollService.getEnrollByFactoryId(FACTORY.read);
-    expect(evaluatorIdsOf(byFactory as typeof enrolls.$inferSelect)).toEqual(NO_EVALUATORS);
+    expect(evaluatorIdsOf(byFactory as EvaluatorIds)).toEqual(NO_EVALUATORS);
     expect(Value.Check(BaseEnrollSelect, byFactory)).toBe(true);
   });
 });
+
+// NOTE (FLAGGED): The route-level 400 short-circuit and the JWT scope resolution
+// for /evaluators/enrolls and /provincialOfficers/enrolls are enforced by TypeBox
+// (query schema above) + the shared guards + elysia-autoload, the same wiring used
+// by sibling routes. They are not mounted here because an isolated route mount does
+// not reproduce the autoload scope-composition pipeline (see the same caveat in
+// evaluator-review.integration.test.ts). Service-level scope composition IS covered
+// above; the 400 contract is covered by the CoverStatusQuery checks.

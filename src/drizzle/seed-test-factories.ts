@@ -150,7 +150,8 @@ export const seedTestFactories = async (db: Db) => {
     .limit(1);
   if (!geo) throw new Error(`No district/subdistrict seeded for province ${PROVINCE_ID}`);
 
-  // The same pick enroll.ts makes: the newest evaluator of each level in the region.
+  // Enrollment stores no evaluator ids since #82. The seed still records the newest evaluator of each
+  // level in the region, as enroll.ts did before, so these fixtures look like pre-#82 rows.
   const regionEvaluators = await db
     .select({ id: schema.evaluators.accountId, level: schema.evaluators.level })
     .from(schema.evaluators)
