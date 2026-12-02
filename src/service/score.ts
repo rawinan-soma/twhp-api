@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { PgSelectQueryBuilder } from "drizzle-orm/pg-core";
 import { status } from "elysia";
 import { db } from "../drizzle";
+import type { StoredAward } from "../drizzle/grades";
 import {
   answers,
   awards,
@@ -15,12 +16,7 @@ import { buildPage, type PaginationQueryDto, resolvePage } from "../schema/pagin
 import { utilities } from "../utils";
 import { latestCoverLogFor, latestCoverLogLateral } from "./coverStatus";
 import { factoryNameSearchPredicate } from "./factoryNameSearch";
-import {
-  type AnswerWithCategory,
-  type CategoryKey,
-  calculateBreakdown,
-  type Grade,
-} from "./scoreHelpers";
+import { type AnswerWithCategory, type CategoryKey, calculateBreakdown } from "./scoreHelpers";
 
 export { calculateBreakdown, computeGrade, scoreGroup } from "./scoreHelpers";
 
@@ -30,8 +26,6 @@ type CoverWithFactoryInfo = {
   factoryId: number;
   factoryNameTh: string;
 };
-
-type StoredAward = { grade: Grade; consecutiveYears: number | null };
 
 /**
  * A Score Report's award fields. Both are non-null only for a `finished` Cover, per intent
@@ -284,9 +278,7 @@ export const createScoreService = (database: typeof db) => {
       const scoring = calculateBreakdown(mappedAnswers);
       const award = awardOf(
         coverStatus,
-        coverStatus === "finished"
-          ? (await storedAwards([coverRow.coverId])).get(coverRow.coverId)
-          : undefined,
+        (await storedAwards([coverRow.coverId])).get(coverRow.coverId),
       );
 
       return {

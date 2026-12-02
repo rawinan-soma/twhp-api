@@ -1,6 +1,6 @@
 # ADR 0014: The five-grade ladder, the FY − 3 rule, and the settled gold gate
 
-**Status:** Accepted (2026-09-21); the `gold` special gate is corrected by the [Amendment](#amendment-2026-09-21-the-gold-gate-is-special--1-only) below — read that before the tables here. Prior Awards recorded at approval are added by the [Amendment 2026-11-10](#amendment-2026-11-10-prior-awards-recorded-at-approval).
+**Status:** Accepted (2026-09-21); the `gold` special gate is corrected by the [Amendment](#amendment-2026-09-21-the-gold-gate-is-special--1-only) below — read that before the tables here. Prior Awards recorded at approval are added by the [Amendment 2026-11-10](#amendment-2026-11-10-prior-awards-recorded-at-approval). The consecutive-years count of a `consec-gold` award is added by the [Amendment 2026-12-02](#amendment-2026-12-02-how-many-consecutive-years-a-consec-gold-award-covers).
 
 **Builds on:** [ADR-0001](0001-score-calculated-on-demand.md) (amended: the Grade is stored at finalize).
 The `Awards` table that this ADR reads is what that amendment introduced.

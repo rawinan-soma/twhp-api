@@ -847,17 +847,12 @@ export const createEvaluatorReviewService = (database: typeof db) => {
           .where(eq(awards.coverId, coverId));
         return existing ?? { grade: computedGrade, consecutiveYears: computedConsecutiveYears };
       });
-      const grade = award?.grade ?? null;
-      const consecutiveYears = award?.consecutiveYears ?? null;
 
       // Enqueue exactly one factory email after the committed txn; swallow queue failures.
       if (enrollData?.email) {
         try {
           if (newCoverStatus === "finished") {
-            await emailQueue.add(
-              "verdict-result-finished",
-              verdictFinishedJob(enrollData, grade, consecutiveYears),
-            );
+            await emailQueue.add("verdict-result-finished", verdictFinishedJob(enrollData, award));
           } else {
             await emailQueue.add("verdict-result-in-progress", {
               email: enrollData.email,
@@ -873,8 +868,8 @@ export const createEvaluatorReviewService = (database: typeof db) => {
       return status(200, {
         message: "cover finalized",
         coverStatus: newCoverStatus,
-        grade,
-        consecutiveYears,
+        grade: award?.grade ?? null,
+        consecutiveYears: award?.consecutiveYears ?? null,
       });
     },
   };

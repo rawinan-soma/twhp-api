@@ -43,9 +43,12 @@ const F_C6 = 99971;
 const F_Y1 = 99975; // consecutive-years fixtures (#80)
 const F_Y2 = 99976;
 const F_Y3 = 99977;
+const F_Y4 = 99978;
+const F_Y5 = 99979;
+const F_Y6 = 99980;
 const ALL_FACTORIES = [
   ...[F_FINISHED, F_PAST, F_REVIEW, F_A, F_B, F_C1, F_C2, F_C3, F_C4, F_C5, F_C6],
-  ...[F_Y1, F_Y2, F_Y3],
+  ...[F_Y1, F_Y2, F_Y3, F_Y4, F_Y5, F_Y6],
 ];
 
 const TEST_PROVINCE_ID = 10; // seeded province in health region 13
@@ -562,20 +565,33 @@ describe("Awards — finalize stores how many consecutive years a consec-gold aw
   });
 
   it("AC: a repeat finalize returns the stored count, not a recomputed one", async () => {
-    const [{ coverId }] = await db
-      .select({ coverId: awards.coverId })
-      .from(awards)
-      .where(and(eq(awards.factoryId, F_Y1), eq(awards.fiscalYear, currentYear)));
+    await seedHistory(F_Y4, currentYear - 3, "gold");
+    const { coverId } = await seedCoverIn(F_Y4, currentYear);
+    expect((await finalizedAward(coverId)).consecutiveYears).toBe(3);
     // A Y-6 award now would make a recomputation say 6.
-    await seedHistory(F_Y1, currentYear - 6, "gold");
+    await seedHistory(F_Y4, currentYear - 6, "gold");
 
-    const again = await reviewService.finalize(coverId as number, odpcCtx);
-    expect((await awardsOf(coverId as number))[0].consecutiveYears).toBe(3);
-    if (code(again) === 200) {
-      expect(
-        (again as unknown as { response: { consecutiveYears: number } }).response.consecutiveYears,
-      ).toBe(3);
-    }
+    expect(await finalizedAward(coverId)).toMatchObject({
+      grade: "consec-gold",
+      consecutiveYears: 3,
+    });
+    expect((await awardsOf(coverId))[0].consecutiveYears).toBe(3);
+  });
+
+  it("AC: finalizing a certificate or joined Cover stores a null count", async () => {
+    const certificate = await seedCover(F_Y5, { choice: "2" });
+    expect(await finalizedAward(certificate.coverId)).toMatchObject({
+      grade: "certificate",
+      consecutiveYears: null,
+    });
+    expect((await awardsOf(certificate.coverId))[0].consecutiveYears).toBeNull();
+
+    const joined = await seedCover(F_Y6, { choice: "1" });
+    expect(await finalizedAward(joined.coverId)).toMatchObject({
+      grade: "joined",
+      consecutiveYears: null,
+    });
+    expect((await awardsOf(joined.coverId))[0].consecutiveYears).toBeNull();
   });
 
   it("AC: gold-tier in Y-3 and Y-6 stores 6", async () => {

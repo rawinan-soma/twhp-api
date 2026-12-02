@@ -521,17 +521,18 @@ describe("Ticket #80 — how many consecutive years a consec-gold award covers",
   });
 
   it("AC: the email label names the years for a stored count and falls back without one", () => {
-    expect(gradeLabel("consec-gold", 3)).toBe(
+    expect(gradeLabel({ grade: "consec-gold", consecutiveYears: 3 })).toBe(
       "รางวัลเชิดชูเกียรติและประกาศนียบัตรระดับประเทศ ประเภท โล่ทองต่อเนื่อง 3 ปี",
     );
-    for (const missing of [null, undefined]) {
-      expect(gradeLabel("consec-gold", missing)).toBe(GRADE_LABEL["consec-gold"]);
-    }
+    expect(gradeLabel({ grade: "consec-gold", consecutiveYears: null })).toBe(
+      GRADE_LABEL["consec-gold"],
+    );
+    expect(gradeLabel({ grade: "consec-gold" })).toBe(GRADE_LABEL["consec-gold"]);
   });
 
   it("AC: no other Grade carries a year count in its label", () => {
     for (const g of grades.enumValues.filter((g) => g !== "consec-gold")) {
-      expect(gradeLabel(g, null)).toBe(GRADE_LABEL[g]);
+      expect(gradeLabel({ grade: g, consecutiveYears: null })).toBe(GRADE_LABEL[g]);
     }
   });
 });

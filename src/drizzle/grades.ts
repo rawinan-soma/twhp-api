@@ -7,6 +7,9 @@ export const GRADE_VALUES = ["consec-gold", "gold", "silver", "certificate", "jo
 
 export type Grade = (typeof GRADE_VALUES)[number];
 
+/** A stored award: its Grade and, on a `consec-gold` row only, how many consecutive years it covers. */
+export type StoredAward = { grade: Grade; consecutiveYears: number | null };
+
 /** The Grades that count as a gold-tier award when a later fiscal year looks back at history. */
 export const GOLD_TIER_GRADES = ["consec-gold", "gold"] as const satisfies readonly Grade[];
 

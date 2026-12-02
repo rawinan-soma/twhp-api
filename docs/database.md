@@ -334,7 +334,7 @@ The audited local versions were Bun `1.3.6`, drizzle-kit `0.31.10`, and drizzle-
 
 ### Production
 
-**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml:59-71`). The only production schema artifact is `deploy/production/invitations.sql`, a one-time script that creates `Invitations`. `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
+**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml:59-71`). The production schema artifacts are one-time hand-run scripts: `deploy/production/invitations.sql` creates `Invitations`, and `deploy/production/awards-consecutive-years.sql` adds `Awards.consecutive_years`. `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
 
 **Unknown / Requires Organizational Knowledge.** The actual production schema/import process, approval gate, restore procedure, and full drift verification (`fit-check.ts` does not compare types, constraints, or indexes) are unknown. See [Deployment](./deployment.md) for other operational unknowns. Do not infer that production is provisioned by Compose.
 
@@ -561,7 +561,7 @@ Intent 003 and portions of intent 004 specify atomic batch verdicts. ADR-0005 ex
 
 ### Production migration/import
 
-AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and one schema script, `invitations.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
+AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and two hand-run schema scripts, `invitations.sql` and `awards-consecutive-years.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
 
 ### Drizzle full-env coupling
 
