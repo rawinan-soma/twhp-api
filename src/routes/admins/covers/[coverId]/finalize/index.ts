@@ -2,7 +2,7 @@ import { t } from "elysia";
 import type { App } from "../../../../..";
 import { adminGuard } from "../../../../../middleware/guards";
 import { FinalizeSchema } from "../../../../../schema/evaluator-review";
-import { GradeSchema } from "../../../../../schema/score";
+import { ConsecutiveYearsSchema, GradeSchema } from "../../../../../schema/score";
 import {
   adminReviewerContext,
   evaluatorReviewService,
@@ -28,6 +28,7 @@ export default (app: App) =>
             message: t.String({ default: "cover finalized" }),
             coverStatus: t.String(),
             grade: t.Nullable(GradeSchema),
+            consecutiveYears: ConsecutiveYearsSchema,
           }),
           400: t.Object({ message: t.String() }),
           403: t.Object({ message: t.String() }),

@@ -6,7 +6,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 
 ## Current status
 
-- **55 test files and about 739 declared test cases** were found.
+- **55 test files and about 746 declared test cases** were found.
 - **20 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
@@ -26,7 +26,7 @@ Do not summarize the repository as having "no tests," and do not describe the fu
 
 The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone; the `evaluation-period.routes.test.ts` row was recounted on 2026-12-02 (#78). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once.
 
-### Isolated tests (20 files, 451 executed)
+### Isolated tests (20 files, 460 executed)
 
 | File | Ran | Scope |
 |---|---:|---|
@@ -47,11 +47,11 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/fiscal-year-routes.test.ts` | 50 | Every fiscal-scoped endpoint composes the shared `fiscalYear` parameter |
 | `src/service/pagination-routes.test.ts` | 70 | Route-level composition of the envelope, unwrapped 404s, and envelope parity across the nine staff lists |
 | `src/service/pagination.test.ts` | 25 | `PaginationQuery`/`PaginatedResponse` contract, coercion, bounds, and `meta` arithmetic (ADR-0007, ADR-0009) |
-| `src/service/score.test.ts` | 48 | Score arithmetic, category breakdown, `n/a` handling, grade gates, boundaries, and TypeBox response shape |
-| `src/service/verdictEmail.test.ts` | 6 | Verdict-email cc selection and finished-job payload |
+| `src/service/score.test.ts` | 55 | Score arithmetic, category breakdown, `n/a` handling, grade gates, boundaries, the `consec-gold` consecutive-years count and email label, and TypeBox response shape |
+| `src/service/verdictEmail.test.ts` | 8 | Verdict-email cc selection and finished-job payload, including the consecutive-years count |
 | `src/utils.fiscal-year.test.ts` | 28 | Bangkok Sep 30/Oct 1 boundaries, leap years, host-timezone independence, single clock read (1 skipped unless the host is in Bangkok time) |
 
-### PostgreSQL integration tests (35 files, about 495 declared)
+### PostgreSQL integration tests (35 files, about 502 declared)
 
 | File | Declared | Scope |
 |---|---:|---|
@@ -64,7 +64,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/routes/token-renewal.authenticated.integration.test.ts` | 4 | Access-token renewal from a refresh token and refresh rotation near expiry |
 | `src/service/admin-region-province-filter.integration.test.ts` | 18 | Admin factory and enrollment lists: region and province filters |
 | `src/service/answer.integration.test.ts` | 9 | Answer read model, latest-verdict enrichment, and refusal of factory responses to settled score changes |
-| `src/service/awards.integration.test.ts` | 22 | `Awards` constraints, one row per finalize, stored-Grade reads, gold-tier history resolver |
+| `src/service/awards.integration.test.ts` | 29 | `Awards` constraints, one row per finalize, stored-Grade reads, gold-tier history resolver, the stored consecutive-years count |
 | `src/service/concurrent-years.integration.test.ts` | 12 | A Factory holding a prior-year and a current-year enrollment/Cover at once |
 | `src/service/dropdown-data.integration.test.ts` | 5 | `health_region` on province dropdown data and the Evaluator's own region |
 | `src/service/enroll-score-province-filter.evaluator.integration.test.ts` | 21 | Evaluator enrollment and score lists filtered by province |

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
+import { consecutiveGoldTierYears } from "../drizzle/grades";
 import { grades } from "../drizzle/schema";
 import { GradeSchema, ScoreReportListSchema, ScoreReportSchema } from "../schema/score";
-import { GRADE_LABEL } from "../worker/gradeLabel";
+import { GRADE_LABEL, gradeLabel } from "../worker/gradeLabel";
 import { calculateBreakdown, computeGrade, scoreGroup } from "./scoreHelpers";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -216,6 +217,14 @@ describe("Story 008/009 — Score Report Shape (nested scoring)", () => {
         }),
       ).toBe(true);
     }
+  });
+
+  it("AC: the report carries a consec-gold award's year count, or null without one", () => {
+    const finished = { ...validReport, coverStatus: "finished", grade: "consec-gold" };
+    expect(Value.Check(ScoreReportSchema, { ...finished, consecutiveYears: 6 })).toBe(true);
+    expect(Value.Check(ScoreReportSchema, { ...finished, consecutiveYears: null })).toBe(true);
+    expect(Value.Check(ScoreReportSchema, { ...finished, consecutiveYears: 0 })).toBe(false);
+    expect(Value.Check(ScoreReportSchema, { ...finished, consecutiveYears: 2.5 })).toBe(false);
   });
 
   it("AC: the Grades database enum holds exactly the wire values", () => {
@@ -487,5 +496,43 @@ describe("Ticket 02 — the result email label", () => {
     const labels = grades.enumValues.map((g) => GRADE_LABEL[g]);
     expect(new Set(labels).size).toBe(grades.enumValues.length);
     for (const g of grades.enumValues) expect(GRADE_LABEL[g]).not.toBe(g);
+  });
+});
+
+describe("Ticket #80 — how many consecutive years a consec-gold award covers", () => {
+  const Y = 2030;
+
+  it("AC: gold in Y-3 only counts 3 years", () => {
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 3]))).toBe(3);
+  });
+
+  it("AC: gold-tier in Y-3 and Y-6 counts 6 years, and the run keeps going while it is unbroken", () => {
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 3, Y - 6]))).toBe(6);
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 3, Y - 6, Y - 9]))).toBe(9);
+  });
+
+  it("AC: a gap ends the run, however many awards lie behind it", () => {
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 3, Y - 9, Y - 12]))).toBe(3);
+  });
+
+  it("AC: only steps of three years count, not the years between them", () => {
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 1, Y - 2, Y - 4, Y - 5]))).toBe(0);
+    expect(consecutiveGoldTierYears(Y, new Set([Y - 3, Y - 4, Y - 5, Y - 7]))).toBe(3);
+  });
+
+  it("AC: the email label names the years for a stored count and falls back without one", () => {
+    expect(gradeLabel({ grade: "consec-gold", consecutiveYears: 3 })).toBe(
+      "รางวัลเชิดชูเกียรติและประกาศนียบัตรระดับประเทศ ประเภท โล่ทองต่อเนื่อง 3 ปี",
+    );
+    expect(gradeLabel({ grade: "consec-gold", consecutiveYears: null })).toBe(
+      GRADE_LABEL["consec-gold"],
+    );
+    expect(gradeLabel({ grade: "consec-gold" })).toBe(GRADE_LABEL["consec-gold"]);
+  });
+
+  it("AC: no other Grade carries a year count in its label", () => {
+    for (const g of grades.enumValues.filter((g) => g !== "consec-gold")) {
+      expect(gradeLabel({ grade: g, consecutiveYears: null })).toBe(GRADE_LABEL[g]);
+    }
   });
 });

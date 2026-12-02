@@ -53,9 +53,20 @@ The first release that contains Invitations (issue #47) has two steps that a cod
 
 On staging, run `make -C deploy/staging migrate HOST=<ssh host>` before `deploy`, as for any change to `schema.ts`.
 
+### Releasing the consecutive-years count
+
+The first release that stores how many consecutive years a `consec-gold` award covers (issue #80) adds a column to `Awards`.
+
+1. Before the release, review [`deploy/production/awards-consecutive-years.sql`](../deploy/production/awards-consecutive-years.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/awards-consecutive-years.sql`. It runs in one transaction, adds the nullable column and its check, and writes no data. It fails if the column already exists. `fit-check` stops `deploy` while the column is missing. If `src/drizzle/schema.ts` changes the column or its check before this release, regenerate the statements with `drizzle-kit export`.
+2. Rebuild and push the worker image with the release. A worker built before this release ignores the count and sends the label with no number.
+
+On staging, run `make -C deploy/staging migrate HOST=<ssh host>` before `deploy`, as for any change to `schema.ts`.
+
 ### Releasing optional Enrollment evaluator ids
 
-The first release that contains #82 stores new Enrollments with null `eval_doh_id`, `eval_odpc_id`, and `eval_mental_id`. Before the release, drop `NOT NULL` from the three columns. Review [`deploy/production/enroll-evaluators-nullable.sql`](../deploy/production/enroll-evaluators-nullable.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/enroll-evaluators-nullable.sql`. It runs in one transaction, keeps the foreign keys and the existing rows, and does nothing on a rerun. `fit-check` does not compare constraints, so it does not stop a release that skips this step. Without it, every new Enrollment fails with a `NOT NULL` violation (500). On staging, `make -C deploy/staging migrate` applies the same change.
+The first release that contains #82 stores new Enrollments with null `eval_doh_id`, `eval_odpc_id`, and `eval_mental_id`. Before the release, drop `NOT NULL` from the three columns. Review [`deploy/production/enroll-evaluators-nullable.sql`](../deploy/production/enroll-evaluators-nullable.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/enroll-evaluators-nullable.sql`. It runs in one transaction, keeps the foreign keys and the existing rows, and does nothing on a rerun. `fit-check` does not compare constraints, so it does not stop a release that skips this step. Without it, every new Enrollment fails with a `NOT NULL` violation (500).
+
+On staging, `make -C deploy/staging migrate HOST=<ssh host>` applies the same change through `db:push`.
 
 ## Runtime and image construction
 

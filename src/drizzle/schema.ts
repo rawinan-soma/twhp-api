@@ -347,6 +347,9 @@ export const awards = pgTable(
       .references(() => factories.accountId, { onDelete: "restrict", onUpdate: "cascade" }),
     fiscalYear: integer("fiscal_year").notNull(),
     grade: grades().notNull(),
+    // Written only by finalize, with a `consec-gold` row, and never recomputed (ADR-0014, amended).
+    // Null on every other grade, and on a `consec-gold` row that predates the column.
+    consecutiveYears: integer("consecutive_years"),
     // Restrict: an award is a public record and must not be silently orphaned. Postgres treats
     // nulls as distinct, so many Cover-less rows coexist while a real Cover is awarded at most once.
     coverId: integer("cover_id").references(() => covers.id, {
@@ -363,6 +366,10 @@ export const awards = pgTable(
     check(
       "Awards_fiscal_year_range",
       sql`${table.fiscalYear} BETWEEN ${sql.raw(String(FISCAL_YEAR_MIN))} AND ${sql.raw(String(FISCAL_YEAR_MAX))}`,
+    ),
+    check(
+      "Awards_consecutive_years_consec_gold",
+      sql`${table.consecutiveYears} IS NULL OR (${table.grade} = 'consec-gold' AND ${table.consecutiveYears} > 0)`,
     ),
   ],
 );

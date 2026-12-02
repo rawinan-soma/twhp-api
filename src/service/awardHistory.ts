@@ -1,7 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import { db } from "../drizzle";
 import {
   CONSEC_GOLD_LOOKBACK_YEARS,
+  consecutiveGoldTierYears,
   GOLD_ENROLMENT_LOCKOUT_YEARS,
   GOLD_TIER_GRADES,
 } from "../drizzle/grades";
@@ -20,6 +21,8 @@ import { awards } from "../drizzle/schema";
  *
  * Fiscal years are Common Era integers (FY2569 -> 2026), so every lookback is plain arithmetic.
  */
+const isGoldTier = inArray(awards.grade, [...GOLD_TIER_GRADES]);
+
 export const createAwardHistory = (database: typeof db) => {
   /**
    * Which of `factoryIds` held a gold-tier award in `fiscalYear`, in one query however many are
@@ -34,11 +37,7 @@ export const createAwardHistory = (database: typeof db) => {
       .select({ factoryId: awards.factoryId })
       .from(awards)
       .where(
-        and(
-          inArray(awards.factoryId, factoryIds),
-          eq(awards.fiscalYear, fiscalYear),
-          inArray(awards.grade, [...GOLD_TIER_GRADES]),
-        ),
+        and(inArray(awards.factoryId, factoryIds), eq(awards.fiscalYear, fiscalYear), isGoldTier),
       );
     return new Set(rows.map((r) => r.factoryId));
   };
@@ -52,6 +51,20 @@ export const createAwardHistory = (database: typeof db) => {
     /** `consec-gold`'s lookback, from the Cover's own fiscal year — never the current one. */
     heldGoldTierAtConsecGoldLookback: (factoryId: number, coverFiscalYear: number) =>
       heldGoldTierIn(factoryId, coverFiscalYear - CONSEC_GOLD_LOOKBACK_YEARS),
+    /**
+     * How many consecutive years a `consec-gold` award in `coverFiscalYear` covers, from the
+     * factory's actual gold-tier rows of any source. One query; the Awards fiscal-year range check
+     * bounds what it reads.
+     */
+    consecutiveGoldTierYears: async (factoryId: number, coverFiscalYear: number) => {
+      const rows = await database
+        .select({ fiscalYear: awards.fiscalYear })
+        .from(awards)
+        .where(
+          and(eq(awards.factoryId, factoryId), lt(awards.fiscalYear, coverFiscalYear), isGoldTier),
+        );
+      return consecutiveGoldTierYears(coverFiscalYear, new Set(rows.map((r) => r.fiscalYear)));
+    },
     /**
      * The first fiscal year the factory may enrol in, when a gold-tier award in one of the
      * `GOLD_ENROLMENT_LOCKOUT_YEARS` fiscal years before `enrolFiscalYear` bars it from enrolling

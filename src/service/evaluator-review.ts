@@ -758,8 +758,13 @@ export const createEvaluatorReviewService = (database: typeof db) => {
               ),
             })
           : null;
+      // Written once with a `consec-gold` row and never recomputed, like the Grade (ADR-0014).
+      const computedConsecutiveYears =
+        computedGrade === "consec-gold"
+          ? await awardHistory.consecutiveGoldTierYears(enrollData.factoryId, awardFiscalYear)
+          : null;
 
-      const grade = await database.transaction(async (tx) => {
+      const award = await database.transaction(async (tx) => {
         for (const row of promotionRows) {
           await tx.insert(answerLogs).values(row);
         }
@@ -829,24 +834,25 @@ export const createEvaluatorReviewService = (database: typeof db) => {
             factoryId: enrollData.factoryId,
             fiscalYear: awardFiscalYear,
             grade: computedGrade,
+            consecutiveYears: computedConsecutiveYears,
             coverId,
           })
           .onConflictDoNothing({ target: awards.coverId })
-          .returning({ grade: awards.grade });
-        if (inserted) return inserted.grade;
+          .returning({ grade: awards.grade, consecutiveYears: awards.consecutiveYears });
+        if (inserted) return inserted;
 
         const [existing] = await tx
-          .select({ grade: awards.grade })
+          .select({ grade: awards.grade, consecutiveYears: awards.consecutiveYears })
           .from(awards)
           .where(eq(awards.coverId, coverId));
-        return existing?.grade ?? computedGrade;
+        return existing ?? { grade: computedGrade, consecutiveYears: computedConsecutiveYears };
       });
 
       // Enqueue exactly one factory email after the committed txn; swallow queue failures.
       if (enrollData?.email) {
         try {
           if (newCoverStatus === "finished") {
-            await emailQueue.add("verdict-result-finished", verdictFinishedJob(enrollData, grade));
+            await emailQueue.add("verdict-result-finished", verdictFinishedJob(enrollData, award));
           } else {
             await emailQueue.add("verdict-result-in-progress", {
               email: enrollData.email,
@@ -859,7 +865,12 @@ export const createEvaluatorReviewService = (database: typeof db) => {
         }
       }
 
-      return status(200, { message: "cover finalized", coverStatus: newCoverStatus, grade });
+      return status(200, {
+        message: "cover finalized",
+        coverStatus: newCoverStatus,
+        grade: award?.grade ?? null,
+        consecutiveYears: award?.consecutiveYears ?? null,
+      });
     },
   };
 };
