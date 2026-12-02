@@ -13,6 +13,17 @@ export const ScoreGroupSchema = t.Object({
 // from the database.
 export const GradeSchema = BaseAwardSelect.properties.grade;
 
+/**
+ * How many consecutive years a `consec-gold` award covers, stored at finalize. Null for every other
+ * grade, and for a `consec-gold` award stored before the count existed.
+ */
+export const ConsecutiveYearsSchema = t.Nullable(
+  t.Integer({
+    minimum: 1,
+    description: "จำนวนปีที่ได้รับโล่ทองต่อเนื่อง (เฉพาะเกรด consec-gold; null เมื่อไม่มีข้อมูล)",
+  }),
+);
+
 export const ScoreReportSchema = t.Object({
   factoryId: t.Number(),
   factoryNameTh: t.String(),
@@ -26,6 +37,7 @@ export const ScoreReportSchema = t.Object({
    */
   fiscalYear: t.Optional(t.Number()),
   grade: t.Optional(t.Nullable(GradeSchema)),
+  consecutiveYears: t.Optional(ConsecutiveYearsSchema),
   scoring: t.Object({
     total: ScoreGroupSchema,
     collaborate: ScoreGroupSchema,

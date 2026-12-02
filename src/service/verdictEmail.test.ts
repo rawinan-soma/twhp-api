@@ -27,14 +27,18 @@ describe("verdictEmailCc", () => {
 
 describe("verdictFinishedJob", () => {
   it("serializes to the worker payload, with cc when the officer has an address of their own", () => {
-    expect(JSON.stringify(verdictFinishedJob(contact("officer@example.com"), "gold"))).toBe(
-      '{"email":"factory@example.com","cc":"officer@example.com","grade":"gold","factoryNameTh":"โรงงานทดสอบ"}',
+    expect(JSON.stringify(verdictFinishedJob(contact("officer@example.com"), "gold", null))).toBe(
+      '{"email":"factory@example.com","cc":"officer@example.com","grade":"gold","consecutiveYears":null,"factoryNameTh":"โรงงานทดสอบ"}',
     );
   });
 
   it("drops cc from the serialized payload when there is none", () => {
-    expect(JSON.stringify(verdictFinishedJob(contact(null), "silver"))).toBe(
-      '{"email":"factory@example.com","grade":"silver","factoryNameTh":"โรงงานทดสอบ"}',
+    expect(JSON.stringify(verdictFinishedJob(contact(null), "silver", null))).toBe(
+      '{"email":"factory@example.com","grade":"silver","consecutiveYears":null,"factoryNameTh":"โรงงานทดสอบ"}',
     );
+  });
+
+  it("carries a consec-gold award's year count to the worker", () => {
+    expect(verdictFinishedJob(contact(null), "consec-gold", 6).consecutiveYears).toBe(6);
   });
 });

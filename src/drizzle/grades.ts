@@ -14,6 +14,27 @@ export const GOLD_TIER_GRADES = ["consec-gold", "gold"] as const satisfies reado
 export const CONSEC_GOLD_LOOKBACK_YEARS = 3;
 
 /**
+ * How many consecutive years a `consec-gold` award in `fiscalYear` covers (docs/adr/0014, amended).
+ * A plaque covers `CONSEC_GOLD_LOOKBACK_YEARS` years, so one run of gold-tier awards sits that many
+ * years apart: walk back from `fiscalYear` while each step is in `goldTierYears`, and count three
+ * years per award found. A gap ends the run, however many awards lie behind it.
+ */
+export const consecutiveGoldTierYears = (
+  fiscalYear: number,
+  goldTierYears: ReadonlySet<number>,
+): number => {
+  let years = 0;
+  for (
+    let year = fiscalYear - CONSEC_GOLD_LOOKBACK_YEARS;
+    goldTierYears.has(year);
+    year -= CONSEC_GOLD_LOOKBACK_YEARS
+  ) {
+    years += CONSEC_GOLD_LOOKBACK_YEARS;
+  }
+  return years;
+};
+
+/**
  * How many fiscal years after a gold-tier award a factory may not enrol (docs/adr/0014). The plaque
  * is valid for three fiscal years: an award in year A blocks A + 1 and A + 2, and A + 3 is open.
  */

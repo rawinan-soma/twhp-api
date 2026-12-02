@@ -40,7 +40,13 @@ const F_C3 = 99968;
 const F_C4 = 99969;
 const F_C5 = 99970;
 const F_C6 = 99971;
-const ALL_FACTORIES = [F_FINISHED, F_PAST, F_REVIEW, F_A, F_B, F_C1, F_C2, F_C3, F_C4, F_C5, F_C6];
+const F_Y1 = 99975; // consecutive-years fixtures (#80)
+const F_Y2 = 99976;
+const F_Y3 = 99977;
+const ALL_FACTORIES = [
+  ...[F_FINISHED, F_PAST, F_REVIEW, F_A, F_B, F_C1, F_C2, F_C3, F_C4, F_C5, F_C6],
+  ...[F_Y1, F_Y2, F_Y3],
+];
 
 const TEST_PROVINCE_ID = 10; // seeded province in health region 13
 const COVER_REGION = 13;
@@ -202,6 +208,7 @@ const scoreOf = async (factoryId: number, fiscalYear: number) =>
   (await scoreService.getScoreByFactory(factoryId, fiscalYear)) as {
     coverStatus: string;
     grade: string | null;
+    consecutiveYears: number | null;
   };
 
 let addSpy: ReturnType<typeof spyOn>;
@@ -267,6 +274,23 @@ describe("Awards — schema constraints", () => {
     );
     await rejects(db.delete(covers).where(eq(covers.id, coverId)));
   });
+
+  it("AC: a year count is rejected on any grade but consec-gold, and null is allowed on consec-gold", async () => {
+    for (const grade of ["gold", "silver", "certificate", "joined"] as const) {
+      await rejects(
+        db.insert(awards).values({ factoryId: F_A, fiscalYear: 2010, grade, consecutiveYears: 3 }),
+      );
+    }
+    await rejects(
+      db
+        .insert(awards)
+        .values({ factoryId: F_A, fiscalYear: 2010, grade: "consec-gold", consecutiveYears: 0 }),
+    );
+    await db.insert(awards).values({ factoryId: F_A, fiscalYear: 2010, grade: "consec-gold" });
+    await db
+      .insert(awards)
+      .values({ factoryId: F_B, fiscalYear: 2010, grade: "consec-gold", consecutiveYears: 3 });
+  });
 });
 
 // ─── Finalize writes the award ───────────────────────────────────────────────
@@ -286,6 +310,7 @@ describe("Awards — finalize writes exactly one row", () => {
     expect(rows).toHaveLength(1);
     // Every category at "3" scores 100%, so the calculator's answer is gold.
     expect(rows[0].grade).toBe("gold");
+    expect(rows[0].consecutiveYears).toBeNull();
     expect((res as unknown as { response: { grade: string } }).response.grade).toBe("gold");
   });
 
@@ -503,6 +528,83 @@ describe("Awards — finalize grades consec-gold from the FY-3 award", () => {
     expect(await finalizedGrade(coverId)).toBe("consec-gold");
     // FY-3 of the CURRENT year is not what was consulted.
     expect(await createAwardHistory(db).heldGoldTierIn(F_C6, currentYear - 3)).toBe(false);
+  });
+});
+
+describe("Awards — finalize stores how many consecutive years a consec-gold award covers (#80)", () => {
+  const finalizedAward = async (coverId: number) => {
+    const res = await reviewService.finalize(coverId, odpcCtx);
+    expect(code(res)).toBe(200);
+    return (res as unknown as { response: { grade: string; consecutiveYears: number | null } })
+      .response;
+  };
+
+  const lastFinishedJob = () =>
+    addSpy.mock.calls.filter(([name]) => name === "verdict-result-finished").at(-1)?.[1] as {
+      grade: string;
+      consecutiveYears: number | null;
+    };
+
+  it("AC: gold in Y-3 only stores 3, returned by finalize, the Score Report and the email job", async () => {
+    await seedHistory(F_Y1, currentYear - 3, "gold");
+    const { coverId } = await seedCoverIn(F_Y1, currentYear);
+
+    expect(await finalizedAward(coverId)).toMatchObject({
+      grade: "consec-gold",
+      consecutiveYears: 3,
+    });
+    expect((await awardsOf(coverId))[0].consecutiveYears).toBe(3);
+    expect(lastFinishedJob()).toMatchObject({ grade: "consec-gold", consecutiveYears: 3 });
+    expect(await scoreOf(F_Y1, currentYear)).toMatchObject({
+      grade: "consec-gold",
+      consecutiveYears: 3,
+    });
+  });
+
+  it("AC: a repeat finalize returns the stored count, not a recomputed one", async () => {
+    const [{ coverId }] = await db
+      .select({ coverId: awards.coverId })
+      .from(awards)
+      .where(and(eq(awards.factoryId, F_Y1), eq(awards.fiscalYear, currentYear)));
+    // A Y-6 award now would make a recomputation say 6.
+    await seedHistory(F_Y1, currentYear - 6, "gold");
+
+    const again = await reviewService.finalize(coverId as number, odpcCtx);
+    expect((await awardsOf(coverId as number))[0].consecutiveYears).toBe(3);
+    if (code(again) === 200) {
+      expect(
+        (again as unknown as { response: { consecutiveYears: number } }).response.consecutiveYears,
+      ).toBe(3);
+    }
+  });
+
+  it("AC: gold-tier in Y-3 and Y-6 stores 6", async () => {
+    await seedHistory(F_Y2, currentYear - 6, "gold");
+    await seedHistory(F_Y2, currentYear - 3, "consec-gold");
+    const { coverId } = await seedCoverIn(F_Y2, currentYear);
+    expect((await finalizedAward(coverId)).consecutiveYears).toBe(6);
+  });
+
+  it("AC: a gap (Y-3 held, Y-6 not, Y-9 held) stores 3", async () => {
+    await seedHistory(F_Y3, currentYear - 9, "gold");
+    await seedHistory(F_Y3, currentYear - 3, "gold");
+    const { coverId } = await seedCoverIn(F_Y3, currentYear);
+    expect((await finalizedAward(coverId)).consecutiveYears).toBe(3);
+  });
+
+  it("AC: a Score Report of a consec-gold award stored before the count reads null", async () => {
+    const [row] = await db
+      .select({ coverId: awards.coverId })
+      .from(awards)
+      .where(and(eq(awards.factoryId, F_C2), eq(awards.fiscalYear, currentYear)));
+    await db
+      .update(awards)
+      .set({ consecutiveYears: null })
+      .where(eq(awards.coverId, row.coverId as number));
+    expect(await scoreOf(F_C2, currentYear)).toMatchObject({
+      grade: "consec-gold",
+      consecutiveYears: null,
+    });
   });
 });
 

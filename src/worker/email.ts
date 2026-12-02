@@ -4,7 +4,7 @@ import { env } from "../config";
 import type { Grade } from "../drizzle/grades";
 import { adminService } from "../service/admin";
 import type { InvitedRole } from "../service/invitation";
-import { GRADE_LABEL } from "./gradeLabel";
+import { gradeLabel as labelOf } from "./gradeLabel";
 
 export const emailWorker = new Worker(
   "email",
@@ -183,9 +183,10 @@ const sendVerdictResultFinishedEmail = async (data: {
   email: string;
   cc?: string;
   grade: Grade | null;
+  consecutiveYears?: number | null;
   factoryNameTh: string;
 }) => {
-  const gradeLabel = data.grade ? GRADE_LABEL[data.grade] : "-";
+  const gradeLabel = data.grade ? labelOf(data.grade, data.consecutiveYears) : "-";
   try {
     await sendAndLog("verdict-result-finished", {
       from: `Total Worker health support <${env.SMTP_USER}>`,
