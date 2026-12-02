@@ -28,9 +28,9 @@ These must hold. `model/ReviewFlow.cfg` checks them, and a failure blocks the ch
 Each has a `model/Finding_*.cfg` that is expected to FAIL against today's code. They are reported,
 not fixed. No product code was changed for them.
 
-- `NoBounceAfterEvaluation`. After the evaluation period ends, ODPC may still write the closed
-  year, and a hard reject is allowed again. Shortest path: the factory answers a question; the
-  rollover; the evaluation period ends; ODPC hard-rejects the Answer; ODPC finalizes. The Cover goes
+- `NoBounceAfterEvaluation`. After the evaluation period ends, a DOED admin may still write the
+  closed year, and a hard reject is allowed again. Shortest path: the factory answers a question; the
+  rollover; the evaluation period ends; DOED hard-rejects the Answer; DOED finalizes. The Cover goes
   back to `in_progress`, its files are deleted, and the factory cannot edit that year, so the Cover
   can never finish. The evaluation-period block only postpones this case; it does not remove it.
 - `FinishOnlyAfterSubmission`. Neither `saveAnswerVerdict` nor `finalize` checks the Cover's
@@ -61,7 +61,9 @@ shortest path in plain words, and draws the state chart when the check passes.
 ## Scope and bounds
 
 - Three Answers for the rules and two for the findings. One Cover, one fiscal year.
-- Reviewers act as ODPC: the level that can finalize and write a closed year. Category scope,
+- Reviewers act as a national ODPC, which is what a DOED admin is: it can finalize and write a
+  closed year. A region-scoped ODPC Evaluator loses the closed year when the evaluation period ends
+  (#78); that deadline is not modeled. Category scope,
   Mental and DOH limits, and the "recommended: author or ODPC" edit rule are not modeled.
 - Standard certificates, their deletion and the collateral reset to `in_review` are not modeled.
 - MinIO failures, transactions and email are not modeled. Finalize is one atomic step, which matches

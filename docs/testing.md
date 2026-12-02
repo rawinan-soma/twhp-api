@@ -39,7 +39,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/auth-dev-bypass.test.ts` | 6 | Fail-closed and constant-time development bypass decision logic |
 | `src/service/authentication.2fa.test.ts` | 30 | OTP generation, hashing, TTL, attempts, resend, masking, and role routing with mocked DB/Redis/queue |
 | `src/service/coverStatus.test.ts` | 17 | Shared latest-cover-log resolution: ordering by serial `id`, `LIMIT 1`, and both query shapes (ADR-0010) |
-| `src/service/evaluation-period.routes.test.ts` | 15 | Staff-list default year, `assertYearWritable`, and the October hard-reject block, with queries recorded through a stubbed pg client |
+| `src/service/evaluation-period.routes.test.ts` | 24 | Staff-list default year, `assertYearWritable`, the closed-year gate on verdict save and finalize, and the October hard-reject block, with queries recorded through a stubbed pg client |
 | `src/service/evaluation-period.test.ts` | 20 | `evaluationPeriodApplies` and `getReviewerFiscalYear`, with and without `EVALUATION_PERIOD_END` |
 | `src/service/evaluator-province-routes.test.ts` | 6 | Evaluator list query contracts for the province filter |
 | `src/service/factory-closed-year.test.ts` | 6 | Factory write paths refuse a closed fiscal year |
