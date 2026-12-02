@@ -2,15 +2,7 @@ import { and, count, desc, eq, getTableColumns, gte, isNull, lt, type SQL, sql }
 import type { PgSelectQueryBuilder } from "drizzle-orm/pg-core";
 import { status } from "elysia";
 import { db } from "../drizzle";
-import {
-  covers,
-  districts,
-  enrolls,
-  evaluators,
-  factories,
-  provinces,
-  subdistricts,
-} from "../drizzle/schema";
+import { covers, districts, enrolls, factories, provinces, subdistricts } from "../drizzle/schema";
 import {
   type CreateEnrollWithFilesDto,
   goldEnrolmentLockoutMessage,
@@ -271,21 +263,6 @@ export const createEnrollService = (database: typeof db) => {
         return status(400, { message: "invalid factory id" });
       }
 
-      const evaluatorsList = await database
-        .select({ level: evaluators.level, id: evaluators.accountId })
-        .from(evaluators)
-        .where(eq(evaluators.region, region))
-        .orderBy(desc(evaluators.accountId));
-      if (evaluatorsList.length === 0) {
-        return status(400, { message: "evaluators not found" });
-      }
-
-      const extractedEvaluators = {
-        evalDoh: evaluatorsList.filter((evaluator) => evaluator.level === "DOH")[0],
-        evalMental: evaluatorsList.filter((evaluator) => evaluator.level === "Mental")[0],
-        evalOdpc: evaluatorsList.filter((evaluator) => evaluator.level === "ODPC")[0],
-      };
-
       const {
         fileStandardHc,
         fileStandardSan,
@@ -343,9 +320,6 @@ export const createEnrollService = (database: typeof db) => {
           fileStandard5SUrl,
           fileStandardHasUrl,
           factoryId: factoryId,
-          evalMentalId: extractedEvaluators.evalMental.id,
-          evalOdpcId: extractedEvaluators.evalOdpc.id,
-          evalDohId: extractedEvaluators.evalDoh.id,
         })
         .returning()
         .then((res) => res[0]);

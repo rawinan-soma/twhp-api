@@ -16,6 +16,7 @@ import {
   provinces,
   subdistricts,
 } from "../drizzle/schema";
+import { BaseEnrollSelect } from "../schema";
 import {
   CoverStatusQuery,
   type CreateEnrollWithFilesDto,
@@ -552,15 +553,17 @@ describe("Issue 03 — getEnrollById province scope", () => {
   });
 });
 
-describe("#50 — new enrollment records the newest Evaluator per level", () => {
+describe("#82 — a new enrollment leaves the evaluator ids empty", () => {
   type Level = "DOH" | "Mental" | "ODPC";
-  const LEVELS: Level[] = ["DOH", "Mental", "ODPC"];
-  const OLDER_ID: Record<Level, number> = { DOH: 99941, Mental: 99942, ODPC: 99943 };
-  const NEWER_ID: Record<Level, number> = { DOH: 99951, Mental: 99952, ODPC: 99953 };
-  const ONLY_ID: Record<Level, number> = { DOH: 99961, Mental: 99962, ODPC: 99963 };
-  const SHARED = { factory: 99973, province: 99901, region: 9901 };
-  const SOLO = { factory: 99974, province: 99902, region: 9902 };
-  const EVALUATOR_IDS = [OLDER_ID, NEWER_ID, ONLY_ID].flatMap((ids) => Object.values(ids));
+  type Scope = { province: number; region: number };
+  const STAFFED: Scope = { province: 99901, region: 9901 };
+  const EMPTY: Scope = { province: 99902, region: 9902 };
+  const PARTIAL: Scope = { province: 99903, region: 9903 };
+  const STAFFED_IDS: Record<Level, number> = { DOH: 99941, Mental: 99942, ODPC: 99943 };
+  const PARTIAL_ODPC_ID = 99951;
+  const FACTORY = { staffed: 99973, empty: 99974, partial: 99975, history: 99976, read: 99977 };
+  const EVALUATOR_IDS = [...Object.values(STAFFED_IDS), PARTIAL_ODPC_ID];
+  const NO_EVALUATORS = { evalDohId: null, evalMentalId: null, evalOdpcId: null };
 
   const {
     factoryId: _factoryId,
@@ -571,12 +574,13 @@ describe("#50 — new enrollment records the newest Evaluator per level", () => 
   } = enrollValues(0);
 
   const cleanup = async () => {
-    await cleanupFactory(SHARED.factory);
-    await cleanupFactory(SOLO.factory);
+    for (const factoryId of Object.values(FACTORY)) {
+      await cleanupFactory(factoryId);
+    }
     await db.delete(accounts).where(inArray(accounts.id, EVALUATOR_IDS));
     await db
       .delete(provinces)
-      .where(inArray(provinces.provinceId, [SHARED.province, SOLO.province]));
+      .where(inArray(provinces.provinceId, [STAFFED.province, EMPTY.province, PARTIAL.province]));
   };
 
   const seedEvaluator = async (id: number, level: Level, region: number) => {
@@ -597,51 +601,102 @@ describe("#50 — new enrollment records the newest Evaluator per level", () => 
     });
   };
 
-  const seedRegion = async (scope: typeof SHARED) => {
-    await db
+  const seedProvince = (scope: Scope) =>
+    db
       .insert(provinces)
       .values({ provinceId: scope.province, nameTh: "ทดสอบ", healthRegion: scope.region });
-    await seedFactory(scope.factory, scope.province, locationRef);
-  };
 
-  const enrollAndReadEvaluators = async (factoryId: number) => {
+  const evaluatorIdsOf = (row: {
+    evalDohId: number | null;
+    evalMentalId: number | null;
+    evalOdpcId: number | null;
+  }) => ({
+    evalDohId: row.evalDohId,
+    evalMentalId: row.evalMentalId,
+    evalOdpcId: row.evalOdpcId,
+  });
+
+  const enroll = async (factoryId: number) => {
     const result = await enrollService.create(
       enrollBody as unknown as CreateEnrollWithFilesDto,
       factoryId,
     );
     expect(result).toEqual({ message: "create enrollment successfully" });
-    const [row] = await db.select().from(enrolls).where(eq(enrolls.factoryId, factoryId));
-    return { DOH: row.evalDohId, Mental: row.evalMentalId, ODPC: row.evalOdpcId };
+    const rows = await db.select().from(enrolls).where(eq(enrolls.factoryId, factoryId));
+    expect(rows).toHaveLength(1);
+    return rows[0];
   };
+
+  let pastEnrollId: number;
 
   beforeAll(async () => {
     await cleanup();
-    await seedRegion(SHARED);
-    await seedRegion(SOLO);
-    for (const level of LEVELS) {
-      await seedEvaluator(OLDER_ID[level], level, SHARED.region);
+    await seedProvince(STAFFED);
+    await seedProvince(EMPTY);
+    await seedProvince(PARTIAL);
+    for (const [level, id] of Object.entries(STAFFED_IDS) as [Level, number][]) {
+      await seedEvaluator(id, level, STAFFED.region);
     }
-    for (const level of LEVELS) {
-      await seedEvaluator(NEWER_ID[level], level, SHARED.region);
-      await seedEvaluator(ONLY_ID[level], level, SOLO.region);
-    }
+    await seedEvaluator(PARTIAL_ODPC_ID, "ODPC", PARTIAL.region);
+    await seedFactory(FACTORY.staffed, STAFFED.province, locationRef);
+    await seedFactory(FACTORY.empty, EMPTY.province, locationRef);
+    await seedFactory(FACTORY.partial, PARTIAL.province, locationRef);
+    await seedFactory(FACTORY.history, STAFFED.province, locationRef);
+    await seedFactory(FACTORY.read, STAFFED.province, locationRef);
+
+    const twoYearsAgo = new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000).toISOString();
+    pastEnrollId = (
+      await db
+        .insert(enrolls)
+        .values({
+          ...enrollValues(FACTORY.history),
+          evalDohId: STAFFED_IDS.DOH,
+          evalMentalId: STAFFED_IDS.Mental,
+          evalOdpcId: STAFFED_IDS.ODPC,
+          enrollDate: twoYearsAgo,
+        })
+        .returning()
+    )[0].id;
   });
 
   afterAll(cleanup);
 
-  it("AC: two Evaluators at a level records the greatest account id, for all three levels", async () => {
-    expect(await enrollAndReadEvaluators(SHARED.factory)).toEqual(NEWER_ID);
+  it("AC: a region with an Evaluator at every level still stores all three ids as null", async () => {
+    expect(evaluatorIdsOf(await enroll(FACTORY.staffed))).toEqual(NO_EVALUATORS);
   });
 
-  it("AC: one Evaluator per level records that Evaluator", async () => {
-    expect(await enrollAndReadEvaluators(SOLO.factory)).toEqual(ONLY_ID);
+  it("AC: a region with no Evaluator accepts the enrollment", async () => {
+    expect(evaluatorIdsOf(await enroll(FACTORY.empty))).toEqual(NO_EVALUATORS);
+  });
+
+  it("AC: a region with only some Evaluator levels accepts the enrollment", async () => {
+    expect(evaluatorIdsOf(await enroll(FACTORY.partial))).toEqual(NO_EVALUATORS);
+  });
+
+  it("AC: a new enrollment does not rewrite the factory's earlier enrollment", async () => {
+    const result = await enrollService.create(
+      enrollBody as unknown as CreateEnrollWithFilesDto,
+      FACTORY.history,
+    );
+    expect(result).toEqual({ message: "create enrollment successfully" });
+    const [past] = await db.select().from(enrolls).where(eq(enrolls.id, pastEnrollId));
+    expect(evaluatorIdsOf(past)).toEqual({
+      evalDohId: STAFFED_IDS.DOH,
+      evalMentalId: STAFFED_IDS.Mental,
+      evalOdpcId: STAFFED_IDS.ODPC,
+    });
+  });
+
+  it("AC: the enrollment reads return null ids and match the nullable response schema", async () => {
+    const { id } = await enroll(FACTORY.read);
+
+    const byId = await enrollService.getEnrollById(id);
+    expect(byId).not.toBeInstanceOf(ElysiaCustomStatusResponse);
+    expect(evaluatorIdsOf(byId as typeof enrolls.$inferSelect)).toEqual(NO_EVALUATORS);
+    expect(Value.Check(BaseEnrollSelect, byId)).toBe(true);
+
+    const byFactory = await enrollService.getEnrollByFactoryId(FACTORY.read);
+    expect(evaluatorIdsOf(byFactory as typeof enrolls.$inferSelect)).toEqual(NO_EVALUATORS);
+    expect(Value.Check(BaseEnrollSelect, byFactory)).toBe(true);
   });
 });
-
-// NOTE (FLAGGED): The route-level 400 short-circuit and the JWT scope resolution
-// for /evaluators/enrolls and /provincialOfficers/enrolls are enforced by TypeBox
-// (query schema above) + the shared guards + elysia-autoload, the same wiring used
-// by sibling routes. They are not mounted here because an isolated route mount does
-// not reproduce the autoload scope-composition pipeline (see the same caveat in
-// evaluator-review.integration.test.ts). Service-level scope composition IS covered
-// above; the 400 contract is covered by the CoverStatusQuery checks.
