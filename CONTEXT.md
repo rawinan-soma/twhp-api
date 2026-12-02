@@ -68,6 +68,7 @@ The full response object returned by the score endpoints. Contains:
 - `totalScore` — overall Score for the Cover
 - Per-category scores: `collaborate`, `disease`, `safety`, `mental`, `outcome`
 - `grade` — the [[Grade]] (`consec-gold`/`gold`/`silver`/`certificate`/`joined`), present **only when `coverStatus` is `finished`** (otherwise `null`). Read from the stored `Awards` row (the score is recomputed on demand) — this is the retrieval path for a Grade after the finalize email.
+- `consecutiveYears` — how many consecutive years a `consec-gold` award covers (`โล่ทองต่อเนื่อง N ปี`), stored at finalize. Non-null only when `coverStatus` is `finished`, the Grade is `consec-gold`, and the stored count exists; `consec-gold` awards stored before 2026-12-02 read `null`. See [ADR-0014](docs/adr/0014-consec-gold-and-the-gold-gate.md#amendment-2026-12-02-how-many-consecutive-years-a-consec-gold-award-covers).
 
 For list endpoints (Evaluator, Provincial Officer, Admin), the response is a **page** of Score Reports — `{ items, meta }`, default 20 per page — each carrying `grade` for its `finished` Covers. The Factory endpoint returns a single Score Report and is not paginated. See [API conventions](docs/api-conventions.md#pagination).
 

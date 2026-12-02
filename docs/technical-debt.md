@@ -279,7 +279,7 @@ The receiving team should not infer answers to these from source:
 6. **Evidence deletion:** settled by ADR-0012, which supersedes ADR-0006: finalize deletes evidence only for hard rejects, plus the named standard certificates on a standard-backed question. Prose written between 2026-07-07 and 2026-08-25 may still describe the ADR-0006 behavior.
 7. **Cardinality:** domain language treats one enrollment/year, cover/enrollment, and answer/cover/question as guarantees; the database does not. Confirm keys and cleanup before constraints.
 8. **Assignment and scope:** enrollment stores named evaluator IDs, while review authorization uses any same-region/level actor. Decide whether assignment is authorization, routing, or audit-only.
-9. **Production migration:** comments name a production migration/import phase; Compose only echoes and succeeds, and the one checked-in production schema change is hand-run SQL (`deploy/production/invitations.sql`). Identify the external process or replace the no-op.
+9. **Production migration:** comments name a production migration/import phase; Compose only echoes and succeeds, and the checked-in production schema changes are hand-run SQL (`deploy/production/invitations.sql`, `deploy/production/awards-consecutive-years.sql`). Identify the external process or replace the no-op.
 10. **Contract status:** OpenAPI/tests/runtime disagree on 200/201 and 400/422; middleware error bodies also differ. Pick one public contract.
 11. **Presign lifetime:** route text says five minutes, implementation says five seconds. Choose based on UX only after resource authorization is fixed.
 12. **SMTP security:** TLS flags are mandatory configuration but unused. Wire them or remove the misleading contract.

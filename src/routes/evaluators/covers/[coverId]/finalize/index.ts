@@ -2,7 +2,7 @@ import { ElysiaCustomStatusResponse, t } from "elysia";
 import type { App } from "../../../../..";
 import { evalGuard } from "../../../../../middleware/guards";
 import { FinalizeSchema } from "../../../../../schema/evaluator-review";
-import { GradeSchema } from "../../../../../schema/score";
+import { ConsecutiveYearsSchema, GradeSchema } from "../../../../../schema/score";
 import { evaluatorReviewService } from "../../../../../service/evaluator-review";
 
 export default (app: App) =>
@@ -26,6 +26,7 @@ export default (app: App) =>
             message: t.String({ default: "cover finalized" }),
             coverStatus: t.String(),
             grade: t.Nullable(GradeSchema),
+            consecutiveYears: ConsecutiveYearsSchema,
           }),
           400: t.Object({ message: t.String() }),
           403: t.Object({ message: t.String() }),

@@ -1,4 +1,4 @@
-import type { Grade } from "../drizzle/grades";
+import type { Grade, StoredAward } from "../drizzle/grades";
 
 const PLAQUE = "รางวัลเชิดชูเกียรติและประกาศนียบัตรระดับประเทศ ประเภท";
 
@@ -13,3 +13,15 @@ export const GRADE_LABEL: Record<Grade, string> = {
   certificate: "ใบประกาศเกียรติคุณระดับจังหวัด",
   joined: "ใบประกาศเกียรติคุณเข้าร่วมโครงการฯ",
 };
+
+/**
+ * The result email's label for a Grade. A `consec-gold` award with a stored count names its years;
+ * without one (a row that predates the count) it falls back to the plain label.
+ */
+export const gradeLabel = ({
+  grade,
+  consecutiveYears,
+}: Pick<StoredAward, "grade"> & Partial<Pick<StoredAward, "consecutiveYears">>): string =>
+  grade === "consec-gold" && consecutiveYears != null
+    ? `${GRADE_LABEL[grade]} ${consecutiveYears} ปี`
+    : GRADE_LABEL[grade];

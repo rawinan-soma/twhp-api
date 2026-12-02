@@ -4,7 +4,7 @@ import { env } from "../config";
 import type { Grade } from "../drizzle/grades";
 import { adminService } from "../service/admin";
 import type { InvitedRole } from "../service/invitation";
-import { GRADE_LABEL } from "./gradeLabel";
+import { gradeLabel } from "./gradeLabel";
 
 export const emailWorker = new Worker(
   "email",
@@ -183,22 +183,23 @@ const sendVerdictResultFinishedEmail = async (data: {
   email: string;
   cc?: string;
   grade: Grade | null;
+  consecutiveYears?: number | null;
   factoryNameTh: string;
 }) => {
-  const gradeLabel = data.grade ? GRADE_LABEL[data.grade] : "-";
+  const awardLabel = data.grade ? gradeLabel({ ...data, grade: data.grade }) : "-";
   try {
     await sendAndLog("verdict-result-finished", {
       from: `Total Worker health support <${env.SMTP_USER}>`,
       to: data.email,
       cc: data.cc,
       subject: "ผลการประเมินโครงการ พัฒนาสถานประกอบการปลอดโรค ปลอดภัย กายใจเป็นสุข",
-      text: `เรียน คุณผู้รับผิดชอบ ${data.factoryNameTh}\n\nขอแจ้งให้ทราบว่าโรงงานของท่านผ่านการประเมินโครงการ พัฒนาสถานประกอบการปลอดโรค ปลอดภัย กายใจเป็นสุข เรียบร้อยแล้ว\nผลการประเมิน: ${gradeLabel}\n\nกรุณาเข้าสู่ระบบเพื่อดูผลการประเมินอย่างละเอียด`,
+      text: `เรียน คุณผู้รับผิดชอบ ${data.factoryNameTh}\n\nขอแจ้งให้ทราบว่าโรงงานของท่านผ่านการประเมินโครงการ พัฒนาสถานประกอบการปลอดโรค ปลอดภัย กายใจเป็นสุข เรียบร้อยแล้ว\nผลการประเมิน: ${awardLabel}\n\nกรุณาเข้าสู่ระบบเพื่อดูผลการประเมินอย่างละเอียด`,
       html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px;">
                <h2 style="color: #2E8B57;">ผลการประเมินโครงการ พัฒนาสถานประกอบการปลอดโรค ปลอดภัย กายใจเป็นสุข</h2>
                <p>เรียน คุณผู้รับผิดชอบ ${data.factoryNameTh}</p>
                <p>ขอแจ้งให้ทราบว่าโรงงานของท่านได้รับการประเมินโครงการ พัฒนาสถานประกอบการปลอดโรค ปลอดภัย กายใจเป็นสุข เรียบร้อยแล้ว</p>
                <div style="background-color: #f0f9f0; border-left: 4px solid #2E8B57; padding: 16px; margin: 20px 0;">
-                 <p style="margin: 0; font-size: 16px;"><strong>ผลการประเมิน:</strong> <span style="color: #2E8B57; font-size: 18px;">${gradeLabel}</span></p>
+                 <p style="margin: 0; font-size: 16px;"><strong>ผลการประเมิน:</strong> <span style="color: #2E8B57; font-size: 18px;">${awardLabel}</span></p>
                </div>
                <p>กรุณาเข้าสู่ระบบเพื่อดูผลการประเมินและคะแนนอย่างละเอียด</p>
                <hr style="margin-top: 30px; border: none; border-top: 1px solid #ccc;" />

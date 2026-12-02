@@ -41,7 +41,7 @@ These statements describe consistent repository structure, not production availa
 - Business policy documents conflict with code on standard-question acceptance, `n/a`, and some state gates (Gold special-question gating is settled — ADR-0014).
 - ADR-0012 withdrew the factory's right to contest a score. The `accept` branch in `answer.ts` is retained but unreachable for score changes, pending confirmation that no deployed frontend still calls it — confirm this with the frontend owner before removing it.
 - MinIO changes and PostgreSQL transactions are not atomic; failures can leave missing or orphaned evidence.
-- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL such as `deploy/production/invitations.sql`. `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
+- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL such as `deploy/production/invitations.sql` and `deploy/production/awards-consecutive-years.sql`. `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
 - A clean clone lacks ignored/untracked `seed_data/`, although image build and seeding require it.
 - An empty rendered `NGINX_API_KEY` can make the staging/production proxy accept a missing API-key header.
 - Health checks are liveness-only; there is no CI, readiness check, worker health check, or tested restore. `deploy/production/` adds a manual release with a pre-release `pg_dump` and an image rollback, but no restore procedure.

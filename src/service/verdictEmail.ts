@@ -1,4 +1,4 @@
-import type { Grade } from "../drizzle/grades";
+import type { StoredAward } from "../drizzle/grades";
 
 export type VerdictEmailContact = {
   email: string;
@@ -9,9 +9,10 @@ export type VerdictEmailContact = {
 export const verdictEmailCc = (contact: VerdictEmailContact): string | undefined =>
   contact.ccEmail && contact.ccEmail !== contact.email ? contact.ccEmail : undefined;
 
-export const verdictFinishedJob = (contact: VerdictEmailContact, grade: Grade | null) => ({
+export const verdictFinishedJob = (contact: VerdictEmailContact, award: StoredAward | null) => ({
   email: contact.email,
   cc: verdictEmailCc(contact),
-  grade,
+  grade: award?.grade ?? null,
+  consecutiveYears: award?.consecutiveYears ?? null,
   factoryNameTh: contact.factoryNameTh,
 });
