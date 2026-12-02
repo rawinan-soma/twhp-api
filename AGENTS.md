@@ -38,7 +38,7 @@ maintainer rather than silently choosing.
 - `src/test/`: test preload plus shared harnesses (`authenticated-request.ts`,
   `route-access-matrix.ts`, `route-query.ts`, `staff-list-fixtures.ts`); not runtime code.
 - `deploy/`: staging and production release helpers, including the hand-run
-  `deploy/production/invitations.sql` and `deploy/production/awards-consecutive-years.sql`.
+  `deploy/production/*.sql` schema scripts.
 - `.scratch/`: legacy issue tracker (tickets before 2026-11-06) and temporary investigation output, not runtime code. New issues go to GitHub Issues.
 - `.specs-fire/` and `memory-bank/`: intent, work-item, bolt, and per-run history. Read them for the
   reasoning behind a decision an ADR condenses; they are not runtime code.
@@ -141,10 +141,10 @@ bun run start
 # Side-effecting worker: consumes Redis jobs, sends email, and registers a repeatable reminder
 bun run worker
 
-# Safe isolated tests — all 20 files, one process
+# Safe isolated tests — all 21 files, one process
 # (458 pass / 1 skip / 0 fail as of 2026-11-11; see docs/testing.md)
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
-  src/routes/admins/factories/index.test.ts \
+  src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
   src/service/admin-region-province-routes.test.ts src/service/auth-dev-bypass.test.ts \
   src/service/authentication.2fa.test.ts src/service/coverStatus.test.ts \

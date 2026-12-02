@@ -162,24 +162,18 @@ export const enrolls = pgTable(
         onDelete: "restrict",
         onUpdate: "cascade",
       }),
-    evalDohId: integer("eval_doh_id")
-      .notNull()
-      .references(() => evaluators.accountId, {
-        onDelete: "restrict",
-        onUpdate: "cascade",
-      }),
-    evalOdpcId: integer("eval_odpc_id")
-      .notNull()
-      .references(() => evaluators.accountId, {
-        onDelete: "restrict",
-        onUpdate: "cascade",
-      }),
-    evalMentalId: integer("eval_mental_id")
-      .notNull()
-      .references(() => evaluators.accountId, {
-        onDelete: "restrict",
-        onUpdate: "cascade",
-      }),
+    evalDohId: integer("eval_doh_id").references(() => evaluators.accountId, {
+      onDelete: "restrict",
+      onUpdate: "cascade",
+    }),
+    evalOdpcId: integer("eval_odpc_id").references(() => evaluators.accountId, {
+      onDelete: "restrict",
+      onUpdate: "cascade",
+    }),
+    evalMentalId: integer("eval_mental_id").references(() => evaluators.accountId, {
+      onDelete: "restrict",
+      onUpdate: "cascade",
+    }),
     employeeThM: integer("employee_th_m").notNull(),
     employeeMmM: integer("employee_mm_m").notNull(),
     employeeKhM: integer("employee_kh_m").notNull(),

@@ -69,9 +69,9 @@ erDiagram
       serial id PK
       timestamp enroll_date
       int factory_id FK
-      int eval_doh_id FK
-      int eval_odpc_id FK
-      int eval_mental_id FK
+      int eval_doh_id FK "nullable"
+      int eval_odpc_id FK "nullable"
+      int eval_mental_id FK "nullable"
       boolean standard_flags
       text standard_file_names NULL
     }
@@ -168,7 +168,7 @@ The three independent location FKs do not guarantee that the subdistrict belongs
 - `level EvaluatorLevels`, `first_name`, `last_name`, `region int`, `phone_number`.
 - `isChangePassword boolean DEFAULT false`.
 
-No unique constraint ensures one Evaluator per `(region, level)`, and none is intended: several Evaluators may share a region and level, and Invitations add Evaluators to a region that already has one. A new Enrollment records the newest Evaluator (highest `account_id`) of each level.
+No unique constraint ensures one Evaluator per `(region, level)`, and none is intended: several Evaluators may share a region and level, and Invitations add Evaluators to a region that already has one. Enrollment does not depend on any Evaluator: since #82 a new Enrollment stores no Evaluator ids.
 
 ### AdminsDoed
 
@@ -235,7 +235,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 - `id serial` — PK.
 - `enroll_date timestamp(3) DEFAULT CURRENT_TIMESTAMP`.
 - `factory_id` — FK to `Factories.account_id`; update cascade, delete restrict.
-- `eval_doh_id`, `eval_odpc_id`, `eval_mental_id` — FKs to `Evaluators.account_id`; update cascade, delete restrict.
+- `eval_doh_id`, `eval_odpc_id`, `eval_mental_id` — nullable FKs to `Evaluators.account_id`; update cascade, delete restrict. Optional since #82: enrollment creation leaves them `NULL`, no write path sets them, and rows created before #82 keep the ids they were given. Review access never reads them.
 - Twenty required employee-count integers: ten nationalities/categories for male and female employees.
 - Eleven required standard booleans and eleven nullable standard filename columns.
 - Required safety-officer prefix, first name, last name, and position.
@@ -334,7 +334,7 @@ The audited local versions were Bun `1.3.6`, drizzle-kit `0.31.10`, and drizzle-
 
 ### Production
 
-**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml:59-71`). The production schema artifacts are one-time hand-run scripts: `deploy/production/invitations.sql` creates `Invitations`, and `deploy/production/awards-consecutive-years.sql` adds `Awards.consecutive_years`. `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
+**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml:59-71`). The production schema artifacts are one-time hand-run scripts: `deploy/production/invitations.sql` creates `Invitations`, `deploy/production/awards-consecutive-years.sql` adds `Awards.consecutive_years`, and `deploy/production/enroll-evaluators-nullable.sql` drops `NOT NULL` from the three `Enrolls` evaluator ids (#82). `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
 
 **Unknown / Requires Organizational Knowledge.** The actual production schema/import process, approval gate, restore procedure, and full drift verification (`fit-check.ts` does not compare types, constraints, or indexes) are unknown. See [Deployment](./deployment.md) for other operational unknowns. Do not infer that production is provisioned by Compose.
 
@@ -489,8 +489,7 @@ The following are not database guarantees. Some are checked on particular servic
 - One Enroll per Factory per fiscal year (`src/service/enroll.ts:create`). This is a check-then-insert race with no unique constraint.
 - One Cover per Enroll (`src/service/cover.ts:create`). Also check-then-insert.
 - One Answer per Cover/Question (`src/service/answer.ts:saveAnswer`). Also check-then-insert.
-- At least one Evaluator of each level per region. Seed data satisfies this, but `enroll.ts:create` selects the newest match per level and dereferences each level without verifying all exist.
-- Enroll evaluator assignments match the intended region and level.
+- Enroll evaluator ids on rows created before #82 match the intended region and level. New rows store none.
 - Account role matches exactly one subtype.
 - Factory location hierarchy is internally consistent.
 - Employee counts are intended to be nonnegative, but current DTOs do not set a minimum; region, factory type, and Question `special` ranges likewise rely partly on seed/input discipline.
@@ -561,7 +560,7 @@ Intent 003 and portions of intent 004 specify atomic batch verdicts. ADR-0005 ex
 
 ### Production migration/import
 
-AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and two hand-run schema scripts, `invitations.sql` and `awards-consecutive-years.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
+AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and three hand-run schema scripts, `invitations.sql`, `awards-consecutive-years.sql`, and `enroll-evaluators-nullable.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
 
 ### Drizzle full-env coupling
 

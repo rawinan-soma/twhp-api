@@ -24,7 +24,7 @@ The repository contains one bounded context. The Cover is the central aggregate-
 | DOED Admin | National | Validate (optionally recording Prior Awards)/edit/delete factories; read national data, filtered by region and province; review all categories and finalize as national ODPC; invite Evaluators and Provincial Officers and resend, correct, or cancel a pending Invitation; list staff with Invitation status | `adminGuard`; `adminReviewerContext`; admin routes; `adminService.approveFactoryRegister`; `invitationService`; `staffService` |
 | Safety Officer | Contact inside an Enrollment, not an Account | Is cc'd on the finalize result/revision email when `safetyOfficerEmail` is present and differs from the Factory account email. The email itself goes to the Factory account email. | `Enrolls.safety_officer_*`; `evaluator-review.ts:finalize`; `verdictEmail.ts` |
 
-The three evaluator IDs stored on an Enrollment are not authorization boundaries. Review authorization compares evaluator level and current Factory region, not the caller against `evalMentalId`, `evalDohId`, or `evalOdpcId`. Therefore an “assigned evaluator” and an “eligible regional evaluator” are different concepts in current code. Since 2026-11-10 a new Enrollment records the newest Evaluator (highest account ID) of each level in the Factory's region. **Confidence: Verified.**
+The three evaluator IDs stored on an Enrollment are not authorization boundaries. Review authorization compares evaluator level and current Factory region, not the caller against `evalMentalId`, `evalDohId`, or `evalOdpcId`. Therefore an “assigned evaluator” and an “eligible regional evaluator” are different concepts in current code. The three IDs are optional. Since #82 (2026-12-02) a new Enrollment stores all three as null, whatever Evaluators the Factory's region has, and nothing sets them later. Enrollments created between 2026-11-10 and #82 keep the newest Evaluator of each level they recorded. **Confidence: Verified.**
 
 ## Ubiquitous language
 
@@ -117,7 +117,7 @@ Since ADR-0012 (2026-08-25), `change_score` writes `recommended`, not `rejected`
 ### Annual enrollment and assessment
 
 1. Factory creates an Enrollment for the application-calculated current fiscal year.
-2. Service refuses a second Enrollment in the fiscal year and refuses an Enrollment under the enrolment lockout, then derives Factory region, chooses the newest Evaluator at each level, uploads standard certificates, and inserts the Enrollment.
+2. Service refuses a second Enrollment in the fiscal year and refuses an Enrollment under the enrolment lockout, then derives Factory region (refusing a Factory without one), uploads standard certificates, and inserts the Enrollment with no Evaluator IDs.
 3. Factory creates a Cover and initial `in_progress` CoverLog.
 4. Factory saves Answers. A matching standard forces choice `3`; otherwise evidence is validated by choice and Question `special`.
 5. Submit requires Cover `in_progress`, auto-fills unanswered matching-standard Questions, compares Answer count with Question count, rejects if a latest AnswerLog remains `rejected`, and appends Cover `in_review`.

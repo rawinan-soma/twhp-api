@@ -6,12 +6,13 @@ For environment setup and service ports, see [Development](./development.md). Fo
 
 ## Current status
 
-- **55 test files and about 736 declared test cases** were found.
-- **20 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
+- **56 test files and 777 declared test cases** were found (recounted from source on 2026-12-02, #82).
+- **21 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
 - The 20 isolated files were run together on 2026-11-11 with Bun 1.3.6: **458 passed, 1 skipped, 0 failed across 20 files.** The run count exceeds the declared count because several files generate cases from tables.
 - On 2026-12-02 (Linux, #78 branch off `staging`) the same 20 files gave **459 passed, 1 skipped, 8 failed**. The 8 failures are `getReviewerFiscalYear` cases broken by the `auth-dev-bypass.test.ts` utils stub that #74 fixed on `main`; `staging` without #74 fails the same 8. With #74's test file the run gives 467 passed, 1 skipped, 0 failed.
+- On 2026-12-02 (Linux, #82 branch off `staging`) the 21 files except `auth-dev-bypass.test.ts` gave **476 passed, 1 skipped, 0 failed**, and `auth-dev-bypass.test.ts` alone gave 6 passed.
 - **The guards failure seen earlier on 2026-11-11 is fixed:** `src/middleware/guards.test.ts` › `role guards on every autoloaded route > DOED: PATCH /twhp/api/admins/factories/validate/:id`. The test expects anonymous → 401 and Factory/Provincial/Evaluator → 403, but every caller, anonymous included, gets 400, which the test counts as "past the guard". The route's JSON-only `parse` hook (#65) runs before the role guard and rejects the probe's multipart body. It is not an authorization bypass, because the handler never runs, but a caller without access learns about the body format before it gets 401 or 403. #71 moved the body check after the guard and added `src/routes/admins/factories/index.test.ts` to pin the order ([#69](https://github.com/rawinan-soma/twhp-api/issues/69)).
 - The skip is an `it.skipIf(!hostIsBangkok)` case in `src/utils.fiscal-year.test.ts`; it runs only on a host whose time zone is Bangkok.
 - The integration tests were **not run** during this refresh. Their setup performs real inserts and deletes against `DATABASE_URL`, whose test preload fallback names the ordinary local `twhp` database.
@@ -24,9 +25,9 @@ Do not summarize the repository as having "no tests," and do not describe the fu
 
 ## Test inventory
 
-The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone; the `evaluation-period.routes.test.ts` row was recounted on 2026-12-02 (#78). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once.
+The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone; the `evaluation-period.routes.test.ts` row was recounted on 2026-12-02 (#78). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once. It was recounted on 2026-12-02 (#82).
 
-### Isolated tests (20 files, 460 executed)
+### Isolated tests (21 files, 466 executed)
 
 | File | Ran | Scope |
 |---|---:|---|
@@ -34,6 +35,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/middleware/guards.test.ts` | 62 | Every autoloaded route against an access table, for anonymous and each role; runs `src/test/route-access-matrix.ts` in a child process with unreachable backing services. |
 | `src/queue/schedule.test.ts` | 1 | The validation-reminder cron pattern and time zone fire on weekdays at 08:30 Bangkok |
 | `src/routes/admins/factories/index.test.ts` | 3 (table-driven) | `PATCH /admins/factories/validate/:id` answers 401/403 before it judges the body; DOED gets 400 for a refused body (#71) |
+| `src/routes/enrolls-openapi.test.ts` | 6 | OpenAPI documents the three Enrollment evaluator ids as nullable on the six staff Enrollment reads (#82) |
 | `src/routes/authentication/index.test.ts` | 22 | In-process Elysia login, OTP, bypass, error, and request-validation behavior with mocked authentication/JWT modules |
 | `src/schema/fiscal-year.test.ts` | 14 | `FiscalYearQuery` acceptance, rejection, and composition with pagination |
 | `src/service/admin-region-province-routes.test.ts` | 5 | Admin list query contracts for the region and province filters |
@@ -51,7 +53,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/verdictEmail.test.ts` | 8 | Verdict-email cc selection and finished-job payload, including the consecutive-years count |
 | `src/utils.fiscal-year.test.ts` | 28 | Bangkok Sep 30/Oct 1 boundaries, leap years, host-timezone independence, single clock read (1 skipped unless the host is in Bangkok time) |
 
-### PostgreSQL integration tests (35 files, about 499 declared)
+### PostgreSQL integration tests (35 files, 510 declared)
 
 | File | Declared | Scope |
 |---|---:|---|
@@ -68,11 +70,11 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/concurrent-years.integration.test.ts` | 12 | A Factory holding a prior-year and a current-year enrollment/Cover at once |
 | `src/service/dropdown-data.integration.test.ts` | 5 | `health_region` on province dropdown data and the Evaluator's own region |
 | `src/service/enroll-score-province-filter.evaluator.integration.test.ts` | 21 | Evaluator enrollment and score lists filtered by province |
-| `src/service/enroll.integration.test.ts` | 24 | Latest Cover status, filtering, scope composition, and response schemas |
-| `src/service/enroll.lockout.integration.test.ts` | 11 | Gold-tier enrollment lockout |
+| `src/service/enroll.integration.test.ts` | 27 | Latest Cover status, filtering, scope composition, response schemas, and Enrollments stored without Evaluator ids (#82) |
+| `src/service/enroll.lockout.integration.test.ts` | 12 | Gold-tier enrollment lockout |
 | `src/service/evaluator-detail-region-scope.integration.test.ts` | 6 | Evaluator factory/enrollment detail reads limited to the Evaluator's region |
 | `src/service/evaluator-review.integration.test.ts` | 21 | Reviewer resolution, regional/category scope, province-scoped reviewer context, and provincial redaction |
-| `src/service/evaluator-review.pastyear.test.ts` | 12 | Fiscal-year write gate for closed years and the evaluation period (skips without a database) |
+| `src/service/evaluator-review.pastyear.test.ts` | 13 | Fiscal-year write gate for closed years and the evaluation period (skips without a database) |
 | `src/service/evaluator-review.save.integration.test.ts` | 26 | Per-Answer verdict validation, decisions, access, authorship, and immutability |
 | `src/service/evaluator-review.standards.integration.test.ts` | 6 | Standard-file filtering and reviewer/admin surface parity |
 | `src/service/evaluator-review.verdict.integration.test.ts` | 30 | Finalization gates, promotion, terminal score changes, hard-reject file and certificate deletion, email selection, and transaction behavior |
@@ -81,23 +83,23 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/factory-province-detail.integration.test.ts` | 4 | Provincial Officer factory detail: in-province read and identical 404 otherwise |
 | `src/service/factory-region-province-filter.evaluator.integration.test.ts` | 13 | Evaluator factory list filtered by province within the region |
 | `src/service/fiscal-year-addressing.integration.test.ts` | 19 | Query and role scoping for an addressed fiscal year |
-| `src/service/invitation.integration.test.ts` | 17 | Creating and accepting an Evaluator Invitation, refusals, route access (ADR-0015) |
+| `src/service/invitation.integration.test.ts` | 19 | Creating and accepting an Evaluator Invitation, refusals, route access (ADR-0015) |
 | `src/service/invitation.pending-actions.integration.test.ts` | 22 | Resend, email correction, and cancel of a pending Invitation |
-| `src/service/invitation.provincial.integration.test.ts` | 11 | Provincial Officer Invitations and the accepted Officer |
+| `src/service/invitation.provincial.integration.test.ts` | 14 | Provincial Officer Invitations and the accepted Officer |
 | `src/service/pagination-contract.integration.test.ts` | 6 | Cross-endpoint envelope and `meta` consistency for the nine staff lists |
 | `src/service/profile-update.integration.test.ts` | 14 | Profile updates write only supplied fields, atomically, with hashed passwords |
 | `src/service/score-pagination.integration.test.ts` | 25 | Paginated score reports with page-scoped answer hydration (ADR-0011) |
 | `src/service/score.integration.test.ts` | 16 | Cover readiness and regional/provincial/admin score queries |
-| `src/service/staff.integration.test.ts` | 13 | Admin staff list: access, who is listed, Invitation status, no secrets |
+| `src/service/staff.integration.test.ts` | 14 | Admin staff list: access, who is listed, Invitation status, no secrets |
 | `src/test/authenticated-request.integration.test.ts` | 3 | The `authenticatedRequest` harness itself: wrong-role 403, PATCH bodies, queued-job capture |
 
 ## Safely running the isolated tests
 
-All 20 isolated files run in one process:
+All 21 isolated files run in one process:
 
 ```bash
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
-  src/routes/admins/factories/index.test.ts \
+  src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
   src/service/admin-region-province-routes.test.ts src/service/auth-dev-bypass.test.ts \
   src/service/authentication.2fa.test.ts src/service/coverStatus.test.ts \
@@ -121,7 +123,7 @@ If a test fails in the combined run but passes alone, suspect leakage first and 
 
 ```bash
 for f in src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
-  src/routes/admins/factories/index.test.ts \
+  src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
   src/service/admin-region-province-routes.test.ts src/service/auth-dev-bypass.test.ts \
   src/service/authentication.2fa.test.ts src/service/coverStatus.test.ts \

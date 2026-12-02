@@ -31,7 +31,7 @@ database but writes to one when `DATABASE_URL` is reachable — treat it as an i
 # `utilities: () => ({})` stub loads before evaluation-period.test.ts (seen on Linux), that file's
 # 8 getReviewerFiscalYear tests fail.
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
-  src/routes/admins/factories/index.test.ts \
+  src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
   src/service/admin-region-province-routes.test.ts src/service/auth-dev-bypass.test.ts \
   src/service/authentication.2fa.test.ts src/service/coverStatus.test.ts \

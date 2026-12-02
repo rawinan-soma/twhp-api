@@ -62,6 +62,12 @@ The first release that stores how many consecutive years a `consec-gold` award c
 
 On staging, run `make -C deploy/staging migrate HOST=<ssh host>` before `deploy`, as for any change to `schema.ts`.
 
+### Releasing optional Enrollment evaluator ids
+
+The first release that contains #82 stores new Enrollments with null `eval_doh_id`, `eval_odpc_id`, and `eval_mental_id`. Before the release, drop `NOT NULL` from the three columns. Review [`deploy/production/enroll-evaluators-nullable.sql`](../deploy/production/enroll-evaluators-nullable.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/enroll-evaluators-nullable.sql`. It runs in one transaction, keeps the foreign keys and the existing rows, and does nothing on a rerun. `fit-check` does not compare constraints, so it does not stop a release that skips this step. Without it, every new Enrollment fails with a `NOT NULL` violation (500).
+
+On staging, `make -C deploy/staging migrate HOST=<ssh host>` applies the same change through `db:push`.
+
 ## Runtime and image construction
 
 Bun is the application runtime and package manager. Its exact version is **unresolved and unpinned**:
