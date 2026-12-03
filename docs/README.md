@@ -91,6 +91,7 @@ operations from the presence of a command in these documents.
 | [ADRs](adr/) | Accepted design decisions 0001–0015: score calculation, OTP, review hierarchy, verdict saves, evidence deletion, pagination, Cover-status resolution, score-change finality, provincial read-only review, the grade ladder, and staff Invitations. Read the supersession column above before citing 0004 or 0006. |
 | [Frontend invitation workflow](frontend-invitation-workflow.md) | Pages and endpoints the frontend needs for staff Invitations (ADR-0015). |
 | [Frontend handoff, 2026-11-09](frontend-handoff-2026-11-09.md) | API changes for the frontend since the September snapshot, against `docs/api/2026-11-09/`. Follows the older [frontend handoff](frontend-handoff.md) (Thai, 26 Aug / 3 Sep 2026). |
+| [Frontend handoff, 2026-12-03](frontend-handoff-2026-12-03.md) | API changes for the frontend from PRs #77, #79, #81, and #83, with the spec in `docs/api/2026-12-03/`. Follows the 2026-11-09 handoff. |
 | [MinIO to RustFS migration](minio-to-rustfs-migration.md) | Thai runbook, tested 2026-11-09, for switching production object storage to RustFS on the existing volume, with rollback. |
 | [Agent workflow guides](agents/) | Issue-tracker (GitHub Issues), triage-label, and domain-document conventions used by engineering agents. |
 | [API snapshot](api/) | Generated OpenAPI JSON/UI and derived API reference; useful for discovery but not authoritative for runtime authorization or status behavior. |
@@ -151,10 +152,11 @@ operations from the presence of a command in these documents.
   supersession notes rather than the struck-through text.
 - `docs/api/openapi.json`, `docs/api/API.md`, and `docs/api/index.html` are snapshots and have known
   contract drift; `docs/api/2026-11-09/` is the dated set the 2026-11-09 frontend handoff compares
-  against. Verify route, schema, middleware, and service behavior directly.
-- `docs/frontend-handoff.md` and `docs/frontend-handoff-2026-11-09.md` are dated handoffs to the
-  frontend team, and `docs/minio-to-rustfs-migration.md` is a dated runbook. They are not updated per
-  change.
+  against, and `docs/api/2026-12-03/` is the set for the 2026-12-03 handoff.
+  Verify route, schema, middleware, and service behavior directly.
+- `docs/frontend-handoff.md`, `docs/frontend-handoff-2026-11-09.md`, and
+  `docs/frontend-handoff-2026-12-03.md` are dated handoffs to the frontend team, and
+  `docs/minio-to-rustfs-migration.md` is a dated runbook. They are not updated per change.
 - `docs/dev-otp-bypass.html`, `docs/evaluation-flow.html`, and `docs/evaluation-features-th.html` are
   focused historical/operator references, not the primary maintained handover set.
 - `docs/requirements-traceability{,-th}.md`, `docs/evaluation-traceability-summary{,-th}.md`, the
