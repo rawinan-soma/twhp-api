@@ -37,7 +37,13 @@ mock.module("../../service/authentication", () => ({
   },
 }));
 
-mock.module("../../service/invitation", () => ({ invitationService: {} }));
+const mockAcceptInvitation = mock(async (..._: unknown[]) => ({
+  message: "invitation accepted",
+}));
+
+mock.module("../../service/invitation", () => ({
+  invitationService: { acceptInvitation: mockAcceptInvitation },
+}));
 
 mock.module("../../middleware/jwt", () => ({
   jwtPlugin: new Elysia(),
@@ -456,5 +462,43 @@ describe("request validation — 009 auth response schemas", () => {
   it("009-AC-4 /login/resend-otp empty body → validation error (challengeId required)", async () => {
     const res = await POST("/login/resend-otp", {});
     expect(res.status).toBe(422);
+  });
+});
+
+describe("POST /accept-invitation — the invited person's own details", () => {
+  const VALID = {
+    token: "a".repeat(64),
+    username: "new.user_01",
+    password: "12345678",
+    firstName: "สมหญิง",
+    lastName: "เลือกเอง",
+    phoneNumber: "0899999999",
+  };
+
+  it("passes the username, password and personal details to the service", async () => {
+    mockAcceptInvitation.mockClear();
+    const res = await POST("/accept-invitation", VALID);
+
+    expect(res.status).toBe(200);
+    expect(mockAcceptInvitation).toHaveBeenCalledWith(VALID);
+  });
+
+  it.each([
+    ["uppercase letters", { username: "New.User" }],
+    ["an @", { username: "new@user" }],
+    ["a space", { username: "new user" }],
+    ["a username under 4 characters", { username: "abc" }],
+    ["a username over 32 characters", { username: "a".repeat(33) }],
+    ["no username", { username: undefined }],
+    ["no first name", { firstName: undefined }],
+    ["no last name", { lastName: undefined }],
+    ["no phone number", { phoneNumber: undefined }],
+    ["a password under 8 characters", { password: "1234567" }],
+  ])("refuses %s before the service runs", async (_name, override) => {
+    mockAcceptInvitation.mockClear();
+    const res = await POST("/accept-invitation", { ...VALID, ...override });
+
+    expect(res.status).toBe(422);
+    expect(mockAcceptInvitation).not.toHaveBeenCalled();
   });
 });

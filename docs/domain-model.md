@@ -32,7 +32,7 @@ The three evaluator IDs stored on an Enrollment are not authorization boundaries
 |---|---|
 | Account | Login identity with unique username/email, password, role, and one refresh-token hash. Exactly one matching subtype is intended but not database-enforced. |
 | Staff Account | DOED, Evaluator, or Provincial Account. It normally uses email OTP after password verification. |
-| Invitation | A pending offer of an Evaluator or Provincial Officer account, held in its own `Invitations` row. No Account exists until the invitee accepts by setting a password. The link is single-use and expires 24 hours after it is sent; resend and email correction void earlier links (ADR-0015). |
+| Invitation | A pending offer of an Evaluator or Provincial Officer account, held in its own `Invitations` row. No Account exists until the invitee accepts by choosing a username and password and giving their name and phone number. The link is single-use and expires 24 hours after it is sent; resend and email correction void earlier links (ADR-0015). |
 | Factory | External workplace Account subtype. It must be validated to log in. |
 | Enrollment | Annual participation data: workforce counts, declared standards and certificates, safety-officer contact, and three evaluator references. |
 | Fiscal Year | Half-open interval from October 1 00:00 to the next October 1 00:00 in Asia/Bangkok, pinned to UTC+7 in code and independent of the host timezone. Labelled by its ending Common Era year. |

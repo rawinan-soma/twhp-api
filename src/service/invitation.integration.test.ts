@@ -72,11 +72,15 @@ const inviteForToken = async (email: string, overrides: Record<string, unknown> 
   return response.queuedEmails[0]?.data.token as string;
 };
 
-const accept = (token: string, password = PASSWORD) =>
+const ACCEPTED_DETAILS = { firstName: "สมหญิง", lastName: "เลือกเอง", phoneNumber: "0899999999" };
+
+const newUsername = () => `${TEST_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
+
+const accept = (token: string, overrides: Record<string, unknown> = {}) =>
   authenticatedRequest(AUTHENTICATION_ROUTE, {
     method: "POST",
     path: "/accept-invitation",
-    body: { token, password },
+    body: { token, username: newUsername(), password: PASSWORD, ...ACCEPTED_DETAILS, ...overrides },
   });
 
 const login = (username: string, password = PASSWORD) =>
@@ -91,6 +95,9 @@ const seedAccount = (values: { username: string; email: string }) =>
 
 const removeAccountsMatching = (email: string) =>
   db.delete(accounts).where(sql`lower(${accounts.email}) = ${email.toLowerCase()}`);
+
+const removeAccountsMatchingUsername = (username: string) =>
+  db.delete(accounts).where(sql`lower(${accounts.username}) = ${username.toLowerCase()}`);
 
 const accountsFor = (email: string) =>
   db
@@ -164,7 +171,7 @@ describeDb("Evaluator Invitations", () => {
   });
 
   describe("creating an Invitation", () => {
-    it("queues an email with the username and single-use token, and leaves no account", async () => {
+    it("queues an email with only the address, role and single-use token, and leaves no account", async () => {
       const email = newEmail();
       const response = await invite({ email, region });
 
@@ -173,6 +180,7 @@ describeDb("Evaluator Invitations", () => {
       expect(response.queuedEmails).toHaveLength(1);
       const [job] = response.queuedEmails;
       expect(job?.name).toBe("invitation");
+      expect(Object.keys(job?.data ?? {}).sort()).toEqual(["email", "role", "token"]);
       expect(job?.data.email).toBe(email);
       expect(job?.data.role).toBe("Evaluator");
       expect(job?.data.token).toMatch(/^[0-9a-f]{64}$/);
@@ -200,18 +208,21 @@ describeDb("Evaluator Invitations", () => {
       expect(JSON.stringify(row)).not.toContain(token);
     });
 
-    it("stores the email in lowercase so the username is always lowercase", async () => {
+    it("stores and mails the email in lowercase, and the account keeps it", async () => {
       const email = newEmail();
       const response = await invite({ email: email.toUpperCase() });
 
       expect(response.status).toBe(201);
       expect(response.queuedEmails[0]?.data.email).toBe(email);
-      expect(await accept(response.queuedEmails[0]?.data.token as string)).toMatchObject({
-        status: 200,
-      });
-      expect((await login(email)).json<{ twoFactorRequired: boolean }>().twoFactorRequired).toBe(
-        true,
-      );
+      const username = newUsername();
+      expect(
+        await accept(response.queuedEmails[0]?.data.token as string, { username }),
+      ).toMatchObject({ status: 200 });
+      const [account] = await db
+        .select({ email: accounts.email })
+        .from(accounts)
+        .where(eq(accounts.username, username));
+      expect(account?.email).toBe(email);
     });
   });
 
@@ -279,14 +290,34 @@ describeDb("Evaluator Invitations", () => {
     it("creates the account and Evaluator, logs nobody in, and demands OTP at first login", async () => {
       const email = newEmail();
       const token = await inviteForToken(email, { level: "DOH" });
+      const username = newUsername();
 
-      const accepted = await accept(token);
+      const accepted = await accept(token, { username });
 
       expect(accepted.status).toBe(200);
       expect(accepted.setCookies).toEqual([]);
       expect(await db.select().from(invitations).where(eq(invitations.email, email))).toEqual([]);
+      const [account] = await db
+        .select({ id: accounts.id, email: accounts.email })
+        .from(accounts)
+        .where(eq(accounts.username, username));
+      expect(account?.email).toBe(email);
+      expect(
+        await db
+          .select({
+            firstName: evaluators.firstName,
+            lastName: evaluators.lastName,
+            phoneNumber: evaluators.phoneNumber,
+            level: evaluators.level,
+            region: evaluators.region,
+            isChangePassword: evaluators.isChangePassword,
+          })
+          .from(evaluators)
+          .where(eq(evaluators.accountId, account?.id ?? -1)),
+      ).toEqual([{ ...ACCEPTED_DETAILS, level: "DOH", region, isChangePassword: true }]);
+      expect((await login(email)).status).toBe(401);
 
-      const challenge = await login(email);
+      const challenge = await login(username);
       expect(challenge.status).toBe(200);
       const { twoFactorRequired, challengeId } = challenge.json<{
         twoFactorRequired: boolean;
@@ -310,7 +341,7 @@ describeDb("Evaluator Invitations", () => {
       expect(whoami.status).toBe(200);
       expect(
         whoami.json<{ username: string; role: string; change_pw: boolean; eval_level: string }>(),
-      ).toMatchObject({ username: email, role: "Evaluator", change_pw: true, eval_level: "DOH" });
+      ).toMatchObject({ username, role: "Evaluator", change_pw: true, eval_level: "DOH" });
 
       const firstLoginStep = await authenticatedRequest(EVALUATOR_ROUTE, {
         method: "PATCH",
@@ -354,21 +385,23 @@ describeDb("Evaluator Invitations", () => {
       const email = newEmail();
       const token = await inviteForToken(email);
 
-      expect((await accept(token, "")).status).toBe(422);
-      expect((await accept(token, "1234567")).status).toBe(422);
+      expect((await accept(token, { password: "" })).status).toBe(422);
+      expect((await accept(token, { password: "1234567" })).status).toBe(422);
       const created = await db.select().from(accounts).where(eq(accounts.email, email));
       expect(created).toHaveLength(0);
 
-      expect((await accept(token, "12345678")).status).toBe(200);
+      expect((await accept(token, { password: "12345678" })).status).toBe(200);
     });
 
     it("spends no password hashing on a token that matches nothing", async () => {
       const hash = spyOn(bcrypt, "hash");
       try {
-        const refused = await createInvitationService(db as never).acceptInvitation(
-          "no-such-token",
-          PASSWORD,
-        );
+        const refused = await createInvitationService(db as never).acceptInvitation({
+          token: "no-such-token",
+          username: newUsername(),
+          password: PASSWORD,
+          ...ACCEPTED_DETAILS,
+        });
 
         expect(refused).toBeInstanceOf(ElysiaCustomStatusResponse);
         expect((refused as ElysiaCustomStatusResponse<400>).code).toBe(400);
@@ -411,17 +444,134 @@ describeDb("Evaluator Invitations", () => {
       const token = await inviteForToken(email);
       const claim = claimedAccount(email);
       await seedAccount(claim);
+      const username = newUsername();
 
-      const refused = await accept(token);
+      const refused = await accept(token, { username });
 
       expect(refused.status).toBe(400);
       expect(refused.body).toBe('{"message":"invalid token"}');
-      expect(await login(email)).toMatchObject({ status: 401 });
+      expect(await login(username)).toMatchObject({ status: 401 });
 
       await removeAccountsMatching(claim.email);
-      const acceptedAfterRelease = await accept(token);
+      const acceptedAfterRelease = await accept(token, { username });
       expect(acceptedAfterRelease.status).toBe(200);
-      expect((await login(email)).status).toBe(200);
+      expect((await login(username)).status).toBe(200);
+    });
+  });
+
+  describe("choosing a username", () => {
+    const pendingInvitation = (email: string) =>
+      db.select({ id: invitations.id }).from(invitations).where(eq(invitations.email, email));
+
+    it.each([
+      ["uppercase letters", (base: string) => base.toUpperCase()],
+      ["an @", (base: string) => `${base}@x`],
+      ["a space", (base: string) => `${base} x`],
+      ["fewer than 4 characters", () => "ab1"],
+      ["more than 32 characters", (base: string) => `${base}${"x".repeat(32)}`],
+    ])("refuses a username with %s as a schema failure and writes nothing", async (_name, shape) => {
+      const email = newEmail();
+      const token = await inviteForToken(email);
+      const username = shape(newUsername());
+
+      const refused = await accept(token, { username });
+
+      expect(refused.status).toBe(422);
+      expect(await accountsFor(email)).toEqual([]);
+      expect(await pendingInvitation(email)).toHaveLength(1);
+    });
+
+    it("accepts the edge characters and lengths the pattern allows", async () => {
+      for (const username of ["a.b_", `${TEST_PREFIX}${"z".repeat(32 - TEST_PREFIX.length)}`]) {
+        const token = await inviteForToken(newEmail());
+        await removeAccountsMatchingUsername(username);
+        expect((await accept(token, { username })).status).toBe(200);
+        await removeAccountsMatchingUsername(username);
+      }
+    });
+
+    it("refuses a username another account holds in a different letter case, and keeps the link", async () => {
+      const email = newEmail();
+      const token = await inviteForToken(email);
+      const taken = newUsername();
+      await seedAccount({ username: taken.toUpperCase(), email: newEmail() });
+
+      const refused = await accept(token, { username: taken });
+
+      expect(refused.status).toBe(400);
+      expect(refused.json<{ message: string }>()).toEqual({ message: "username already exists" });
+      expect(await accountsFor(email)).toEqual([]);
+      expect(await pendingInvitation(email)).toHaveLength(1);
+
+      const retried = await accept(token, { username: newUsername() });
+      expect(retried.status).toBe(200);
+      expect(await pendingInvitation(email)).toEqual([]);
+    });
+
+    it("answers invalid token, not a username clash, to a token that is not live", async () => {
+      const taken = newUsername();
+      await seedAccount({ username: taken, email: newEmail() });
+
+      const refused = await accept("0".repeat(64), { username: taken });
+
+      expect(refused.status).toBe(400);
+      expect(refused.body).toBe('{"message":"invalid token"}');
+    });
+
+    it("maps losing the username on the unique index to the same refusal and keeps the link", async () => {
+      const email = newEmail();
+      const token = await inviteForToken(email);
+      const username = newUsername();
+      const rival = await pool.connect();
+      try {
+        await rival.query("BEGIN");
+        await rival.query(
+          `INSERT INTO "Accounts" (username, email, password, role) VALUES ($1, $2, 'hashed', 'Factory')`,
+          [username, newEmail()],
+        );
+
+        // The rival row is uncommitted, so the accept's username check cannot see it and its
+        // INSERT waits on Accounts_username_key until the rival commits.
+        const pending = accept(token, { username });
+        let waiting = false;
+        for (let attempt = 0; attempt < 100 && !waiting; attempt += 1) {
+          const { rows } = await pool.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM pg_stat_activity
+              WHERE wait_event_type = 'Lock' AND query ILIKE 'insert into "Accounts"%'`,
+          );
+          waiting = (rows[0]?.n ?? 0) > 0;
+          if (!waiting) await Bun.sleep(100);
+        }
+        expect(waiting).toBe(true);
+        await rival.query("COMMIT");
+
+        const refused = await pending;
+        expect(refused.status).toBe(400);
+        expect(refused.json<{ message: string }>()).toEqual({ message: "username already exists" });
+        expect(await pendingInvitation(email)).toHaveLength(1);
+      } finally {
+        await rival.query("ROLLBACK").catch(() => {});
+        rival.release();
+      }
+    });
+
+    it("leaves exactly one account when two Invitations race for one username", async () => {
+      const emails = [newEmail(), newEmail()];
+      const tokens = await Promise.all(emails.map((email) => inviteForToken(email)));
+      const username = newUsername();
+
+      const responses = await Promise.all(tokens.map((token) => accept(token, { username })));
+
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+      const loser = responses.findIndex((response) => response.status === 400);
+      expect(responses[loser]?.json<{ message: string }>()).toEqual({
+        message: "username already exists",
+      });
+      expect(
+        await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, username)),
+      ).toHaveLength(1);
+      expect(await pendingInvitation(emails[loser] as string)).toHaveLength(1);
+      expect(await pendingInvitation(emails[1 - loser] as string)).toEqual([]);
     });
   });
 

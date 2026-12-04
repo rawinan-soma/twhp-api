@@ -101,7 +101,9 @@ partial dependency-injection boundary.
   dangling references on every failure path. Finalization can irreversibly delete evidence.
 - Evaluators and Provincial Officers are added by Invitation, not by account rows: a pending person
   has no `Accounts` row and cannot log in. Acceptance is one transaction whose `DELETE` of the
-  Invitation is the claim; every refusal is the same `400 invalid token`. See
+  Invitation is the claim; every refusal is the same `400 invalid token`, except a username another
+  account holds in any letter case, which gets `400 username already exists` only after the token
+  is verified live. See
   [ADR-0015](docs/adr/0015-invitations-are-separate-from-accounts.md).
 - Queue acceptance is not email delivery. The API and worker are separate processes. The validation
   reminder runs at 08:30 on weekdays; its `Asia/Bangkok` time zone is pinned in
