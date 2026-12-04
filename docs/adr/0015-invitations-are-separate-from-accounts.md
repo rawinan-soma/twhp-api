@@ -14,11 +14,11 @@ A pending person must not be able to log in, and a Factory's enrollment must not
 
 An Invitation is its own row in the `Invitations` table. No `Accounts`, `Evaluators`, or `ProvincialOfficers` row exists until the person accepts.
 
-- `POST /admins/invitations` invites an Evaluator or a Provincial Officer. It creates the row and queues an `invitation` email. The email carries the username, which is the lowercased invited email, and a link built on `FRONTEND_URL`.
-- The link holds a random 256-bit token. The database stores only its SHA-256 hash and an expiry 10 minutes ahead.
-- `POST /authentication/accept-invitation` takes the token and a password of at least 8 characters. One transaction deletes the Invitation, re-checks that the email is free, creates the account, and creates the role's profile row.
+- `POST /admins/invitations` invites an Evaluator or a Provincial Officer. It creates the row and queues an `invitation` email. The email carries the username, which is the lowercased invited email, and a link built on `FRONTEND_URL`. *(amended 2026-12-04, see below)*
+- The link holds a random 256-bit token. The database stores only its SHA-256 hash and an expiry 10 minutes ahead. *(amended 2026-12-04, see below)*
+- `POST /authentication/accept-invitation` takes the token and a password of at least 8 characters. One transaction deletes the Invitation, re-checks that the email is free, creates the account, and creates the role's profile row. *(amended 2026-12-04, see below)*
 - The `DELETE` is the claim. Concurrent accepts serialize on the row lock, so exactly one gets the row.
-- Every refusal returns the same `400 { "message": "invalid token" }`, whether the token is unknown, expired, used, voided, or cancelled, or the email was taken after the invite. A refusal after the claim rolls back, so the Invitation stays pending.
+- Every refusal returns the same `400 { "message": "invalid token" }`, whether the token is unknown, expired, used, voided, or cancelled, or the email was taken after the invite. A refusal after the claim rolls back, so the Invitation stays pending. *(amended 2026-12-04, see below)*
 - Until acceptance, an Admin can resend the Invitation, correct its email, or cancel it. Resend and correction replace the token hash and expiry, which voids every earlier link. Only the email can be corrected. Any other mistake is fixed by cancelling and inviting again.
 - `GET /admins/staff` lists Evaluators and Provincial Officers as `accepted` and each Invitation as `pending` or `expired`. An expired Invitation stays listed so it can be resent. The list stays a bare array, because the pagination envelope is scoped to the nine staff list endpoints (ADR-0007).
 - An accepted or cancelled Invitation leaves no row. No history of who invited whom is kept, because DOED has one Admin.
@@ -38,7 +38,7 @@ Each invitable role is one row in the `roleRules` registry in `src/service/invit
 ## Consequences
 
 - The email is checked twice, at invite and at accept, because an account can claim it in between. `Accounts` has no case-insensitive unique index, so the two checks use `lower(...)`. The unique indexes still catch an exact-case race at insert.
-- The token is valid for 10 minutes. An Admin should warn the person just before sending.
+- The token is valid for 10 minutes. An Admin should warn the person just before sending. *(amended 2026-12-04, see below)*
 - The acceptance link path `/accept-invitation` is a default that the frontend must agree to.
 - Production does not run schema pushes, so `Invitations` must be created by hand before release. The worker image must be rebuilt and pushed, or Invitation emails are not delivered.
 

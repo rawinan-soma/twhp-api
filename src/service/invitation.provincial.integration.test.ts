@@ -234,7 +234,7 @@ describeDb("Provincial Officer Invitations", () => {
   });
 
   describe("access to the create route", () => {
-    it("lets an Admin invite, queues the username and link, and leaves no account", async () => {
+    it("lets an Admin invite, queues an email with the address, role and single-use token, and leaves no account", async () => {
       const email = newEmail();
       const response = await invite({ email });
 
