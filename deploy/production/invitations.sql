@@ -2,6 +2,8 @@
 -- Production does not run schema pushes, so run this once, before `make deploy`:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/invitations.sql
 -- Generated with `drizzle-kit export` from src/drizzle/schema.ts, which stays authoritative.
+-- Do not regenerate it: since #89 the schema has no name or phone columns, and
+-- invitations-drop-personal-details.sql, run after this file, expects to drop them.
 -- It fails on a rerun by design. An existing table must be inspected, not skipped.
 
 BEGIN;

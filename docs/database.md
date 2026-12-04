@@ -136,7 +136,7 @@ Unless stated otherwise, columns are `NOT NULL`; columns marked `NULL` have no d
 
 ### Accounts
 
-`Accounts` is defined at `src/drizzle/schema.ts:238-256`.
+`Accounts` is defined at `src/drizzle/schema.ts:232-250`.
 
 - `id serial` — PK, sequence default.
 - `username text` — unique index `Accounts_username_key`.
@@ -180,7 +180,7 @@ No unique constraint ensures one Evaluator per `(region, level)`, and none is in
 
 ### ProvincialOfficers
 
-`ProvincialOfficers` is defined at `src/drizzle/schema.ts:258-285`.
+`ProvincialOfficers` is defined at `src/drizzle/schema.ts:252-279`.
 
 - `account_id int` — PK and FK to `Accounts.id`; update cascade, delete restrict.
 - `first_name`, `last_name`, `phone_number`.
@@ -230,7 +230,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 
 ### Enrolls
 
-`Enrolls` is defined at `src/drizzle/schema.ts:152-236`.
+`Enrolls` is defined at `src/drizzle/schema.ts:152-230`.
 
 - `id serial` — PK.
 - `enroll_date timestamp(3) DEFAULT CURRENT_TIMESTAMP`.
@@ -246,7 +246,7 @@ There is no uniqueness on Factory/date and no constraint proving evaluator level
 
 ### Covers
 
-`Covers` is defined at `src/drizzle/schema.ts:314-325`.
+`Covers` is defined at `src/drizzle/schema.ts:305-316`.
 
 - `id serial` — PK.
 - `enroll_id` — FK to `Enrolls.id`; update/delete cascade.
@@ -256,7 +256,7 @@ There is no unique constraint on `enroll_id`.
 
 ### Awards
 
-`Awards` (`src/drizzle/schema.ts:347-374`) is the permanent record of what each factory has won. It is written by finalize (ADR-0001, amended), by the manual backfill SQL, and by DOED approval of a Factory that has Prior Awards (ADR-0014, amended 2026-11-10).
+`Awards` (`src/drizzle/schema.ts:338-372`) is the permanent record of what each factory has won. It is written by finalize (ADR-0001, amended), by the manual backfill SQL, and by DOED approval of a Factory that has Prior Awards (ADR-0014, amended 2026-11-10).
 
 - `id serial` — PK.
 - `factory_id` — FK to `Factories.account_id`; delete `RESTRICT`, update cascade.
@@ -271,7 +271,7 @@ Finalize inserts the row in the same transaction as the `finished` `CoverLogs` r
 
 ### CoverLogs
 
-`CoverLogs` is defined at `src/drizzle/schema.ts:376-386`.
+`CoverLogs` is defined at `src/drizzle/schema.ts:374-384`.
 
 - `id serial` — PK and event ordering key.
 - `cover_id` — FK to `Covers.id`; delete `NO ACTION`, update action unspecified/`NO ACTION`.
@@ -281,7 +281,7 @@ Finalize inserts the row in the same transaction as the `finished` `CoverLogs` r
 
 ### Questions
 
-`Questions` is defined at `src/drizzle/schema.ts:411-421`.
+`Questions` is defined at `src/drizzle/schema.ts:409-419`.
 
 - `id int` — manually assigned PK.
 - `category QuestionCategories`, `question_text`.
@@ -293,7 +293,7 @@ No checks constrain `special` or the relationship between `choice_na` and permit
 
 ### Answers
 
-`Answers` is defined at `src/drizzle/schema.ts:425-443`.
+`Answers` is defined at `src/drizzle/schema.ts:423-441`.
 
 - `id serial` — PK.
 - `question_id` — FK to `Questions.id`; delete `NO ACTION`.
@@ -305,7 +305,7 @@ There is no unique constraint on `(cover_id, question_id)`.
 
 ### AnswerLogs
 
-`AnswerLogs` is defined at `src/drizzle/schema.ts:445-457`.
+`AnswerLogs` is defined at `src/drizzle/schema.ts:443-455`.
 
 - `id serial` — PK and event ordering key.
 - `answer_id` — FK to `Answers.id`; delete restrict.
@@ -419,7 +419,7 @@ No outbox, compensating cleanup, reconciliation job, object versioning, request 
 
 ### Current behavior
 
-All persisted timestamps except one use PostgreSQL `timestamp(3)` **without time zone**, Drizzle string mode, and `CURRENT_TIMESTAMP`: `Enrolls.enroll_date`, `Covers.enroll_date`, `Awards.awarded_at`, `CoverLogs.updated_at`, and `AnswerLogs.updated_at` (`src/drizzle/schema.ts:156-158,322-324,362-364,382-384,453-455`). The exception is `Invitations.expires_at`, a `timestamptz` in Drizzle date mode, set and compared with the database `now()` (`src/drizzle/schema.ts:303`). Latest state is ordered by log `id`, avoiding timestamp-tie ambiguity.
+All persisted timestamps except one use PostgreSQL `timestamp(3)` **without time zone**, Drizzle string mode, and `CURRENT_TIMESTAMP`: `Enrolls.enroll_date`, `Covers.enroll_date`, `Awards.awarded_at`, `CoverLogs.updated_at`, and `AnswerLogs.updated_at` (`src/drizzle/schema.ts:156-158,313-315,356-358,380-382,451-453`). The exception is `Invitations.expires_at`, a `timestamptz` in Drizzle date mode, set and compared with the database `now()` (`src/drizzle/schema.ts:294`). Latest state is ordered by log `id`, avoiding timestamp-tie ambiguity.
 
 `utilities().getFiscalYear(fiscalYear?)` constructs the October 1 00:00 boundaries against a **fixed UTC+7 offset**, not host-local dates, then callers compare ISO UTC strings against the timezone-less column. The FY2026 start therefore serialises to `2025-09-30T17:00:00.000Z` regardless of where the process runs. API/worker Compose services set `TZ=Asia/Bangkok`, and the PostgreSQL container does not set `TZ` — but the resolver no longer depends on either.
 
@@ -528,7 +528,7 @@ Verified weak spots:
 - `AnswerLogs.verdict_choice` physically accepts `n/a`; verdict DTOs do not.
 - Generated JSON schemas and separate multipart schemas can drift (`src/schema/answer.ts:7`, `src/schema/enroll.ts:15-22`).
 - The Factory Answers route omits `"cover_id"` from a generated schema whose TypeScript property is `coverId`; the apparent omit is ineffective (`src/routes/factories/assessments/index.ts:84-101`).
-- `Covers.startDate` maps to physical column `enroll_date` (`src/drizzle/schema.ts:291`).
+- `Covers.startDate` maps to physical column `enroll_date` (`src/drizzle/schema.ts:313`).
 
 ## Documentation conflicts
 

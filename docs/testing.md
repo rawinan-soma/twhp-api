@@ -25,7 +25,7 @@ Do not summarize the repository as having "no tests," and do not describe the fu
 
 ## Test inventory
 
-The isolated table gives the number of tests each file **ran** when run alone, rerun for every row on 2026-12-04 (#88, Linux, Bun 1.3.6). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once. It was recounted on 2026-12-02 (#82).
+The isolated table gives the number of tests each file **ran** when run alone, rerun for every row on 2026-12-04 (#88, Linux, Bun 1.3.6). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once. It was recounted on 2026-12-04 (#89).
 
 ### Isolated tests (21 files, 494 executed)
 
