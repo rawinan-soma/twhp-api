@@ -1,6 +1,6 @@
 # Elysia Documentation
 
-> Version `0.0.0` · OpenAPI `3.0.3` · Generated 2026-11-11
+> Version `0.0.0` · OpenAPI `3.0.3` · Generated 2026-12-04
 
 60 operations across 8 groups.
 
@@ -8,22 +8,22 @@
 
 - [admins](#admins)
   - [`PATCH /twhp/api/admins`](#patch-twhp-api-admins)
-  - [`GET /twhp/api/admins/enrolls`](#get-twhp-api-admins-enrolls)
-  - [`POST /twhp/api/admins/invitations`](#post-twhp-api-admins-invitations)
-  - [`DELETE /twhp/api/admins/invitations/{id}`](#delete-twhp-api-admins-invitations-id)
-  - [`PATCH /twhp/api/admins/invitations/{id}/email`](#patch-twhp-api-admins-invitations-id-email)
-  - [`POST /twhp/api/admins/invitations/{id}/resend`](#post-twhp-api-admins-invitations-id-resend)
   - [`GET /twhp/api/admins/factories`](#get-twhp-api-admins-factories)
   - [`PATCH /twhp/api/admins/factories/validate/{id}`](#patch-twhp-api-admins-factories-validate-id)
+  - [`GET /twhp/api/admins/enrolls`](#get-twhp-api-admins-enrolls)
+  - [`GET /twhp/api/admins/staff`](#get-twhp-api-admins-staff)
+  - [`POST /twhp/api/admins/invitations/{id}/resend`](#post-twhp-api-admins-invitations-id-resend)
+  - [`PATCH /twhp/api/admins/invitations/{id}/email`](#patch-twhp-api-admins-invitations-id-email)
+  - [`DELETE /twhp/api/admins/invitations/{id}`](#delete-twhp-api-admins-invitations-id)
+  - [`POST /twhp/api/admins/invitations`](#post-twhp-api-admins-invitations)
   - [`GET /twhp/api/admins/score`](#get-twhp-api-admins-score)
-  - [`GET /twhp/api/admins/enrolls/{id}`](#get-twhp-api-admins-enrolls-id)
   - [`GET /twhp/api/admins/factories/{id}`](#get-twhp-api-admins-factories-id)
   - [`PATCH /twhp/api/admins/factories/{id}`](#patch-twhp-api-admins-factories-id)
   - [`DELETE /twhp/api/admins/factories/{id}`](#delete-twhp-api-admins-factories-id)
-  - [`POST /twhp/api/admins/covers/{coverId}/finalize`](#post-twhp-api-admins-covers-coverid-finalize)
+  - [`GET /twhp/api/admins/enrolls/{id}`](#get-twhp-api-admins-enrolls-id)
   - [`GET /twhp/api/admins/covers/{coverId}/answers`](#get-twhp-api-admins-covers-coverid-answers)
+  - [`POST /twhp/api/admins/covers/{coverId}/finalize`](#post-twhp-api-admins-covers-coverid-finalize)
   - [`POST /twhp/api/admins/covers/{coverId}/answers/{answerId}/verdict`](#post-twhp-api-admins-covers-coverid-answers-answerid-verdict)
-  - [`GET /twhp/api/admins/staff`](#get-twhp-api-admins-staff)
 - [authentication](#authentication)
   - [`POST /twhp/api/authentication/login`](#post-twhp-api-authentication-login)
   - [`POST /twhp/api/authentication/login/verify-otp`](#post-twhp-api-authentication-login-verify-otp)
@@ -37,13 +37,13 @@
   - [`GET /twhp/api/health`](#get-twhp-api-health)
 - [evaluators](#evaluators)
   - [`PATCH /twhp/api/evaluators/password`](#patch-twhp-api-evaluators-password)
-  - [`GET /twhp/api/evaluators/enrolls`](#get-twhp-api-evaluators-enrolls)
   - [`GET /twhp/api/evaluators/factories`](#get-twhp-api-evaluators-factories)
+  - [`GET /twhp/api/evaluators/enrolls`](#get-twhp-api-evaluators-enrolls)
   - [`GET /twhp/api/evaluators/score`](#get-twhp-api-evaluators-score)
-  - [`GET /twhp/api/evaluators/enrolls/{id}`](#get-twhp-api-evaluators-enrolls-id)
   - [`GET /twhp/api/evaluators/factories/{id}`](#get-twhp-api-evaluators-factories-id)
-  - [`POST /twhp/api/evaluators/covers/{coverId}/finalize`](#post-twhp-api-evaluators-covers-coverid-finalize)
+  - [`GET /twhp/api/evaluators/enrolls/{id}`](#get-twhp-api-evaluators-enrolls-id)
   - [`GET /twhp/api/evaluators/covers/{coverId}/answers`](#get-twhp-api-evaluators-covers-coverid-answers)
+  - [`POST /twhp/api/evaluators/covers/{coverId}/finalize`](#post-twhp-api-evaluators-covers-coverid-finalize)
   - [`POST /twhp/api/evaluators/covers/{coverId}/answers/{answerId}/verdict`](#post-twhp-api-evaluators-covers-coverid-answers-answerid-verdict)
 - [factories](#factories)
   - [`POST /twhp/api/factories/register`](#post-twhp-api-factories-register)
@@ -53,12 +53,12 @@
   - [`PATCH /twhp/api/factories/enrolls`](#patch-twhp-api-factories-enrolls)
   - [`GET /twhp/api/factories/assessments/covers`](#get-twhp-api-factories-assessments-covers)
   - [`POST /twhp/api/factories/assessments/covers`](#post-twhp-api-factories-assessments-covers)
-  - [`GET /twhp/api/factories/assessments/questions`](#get-twhp-api-factories-assessments-questions)
   - [`GET /twhp/api/factories/assessments/answers`](#get-twhp-api-factories-assessments-answers)
   - [`POST /twhp/api/factories/assessments/answers`](#post-twhp-api-factories-assessments-answers)
   - [`PATCH /twhp/api/factories/assessments/answers`](#patch-twhp-api-factories-assessments-answers)
   - [`POST /twhp/api/factories/assessments/answers/negotiate`](#post-twhp-api-factories-assessments-answers-negotiate)
   - [`POST /twhp/api/factories/assessments/submission`](#post-twhp-api-factories-assessments-submission)
+  - [`GET /twhp/api/factories/assessments/questions`](#get-twhp-api-factories-assessments-questions)
   - [`GET /twhp/api/factories/assessments/score`](#get-twhp-api-factories-assessments-score)
 - [file](#file)
   - [`GET /twhp/api/file/presigned-url`](#get-twhp-api-file-presigned-url)
@@ -68,11 +68,11 @@
   - [`GET /twhp/api/location/districts/{districtId}/subdistricts`](#get-twhp-api-location-districts-districtid-subdistricts)
 - [provincialOfficers](#provincialofficers)
   - [`PATCH /twhp/api/provincialOfficers/password`](#patch-twhp-api-provincialofficers-password)
-  - [`GET /twhp/api/provincialOfficers/enrolls`](#get-twhp-api-provincialofficers-enrolls)
   - [`GET /twhp/api/provincialOfficers/factories`](#get-twhp-api-provincialofficers-factories)
+  - [`GET /twhp/api/provincialOfficers/enrolls`](#get-twhp-api-provincialofficers-enrolls)
   - [`GET /twhp/api/provincialOfficers/score`](#get-twhp-api-provincialofficers-score)
-  - [`GET /twhp/api/provincialOfficers/enrolls/{id}`](#get-twhp-api-provincialofficers-enrolls-id)
   - [`GET /twhp/api/provincialOfficers/factories/{id}`](#get-twhp-api-provincialofficers-factories-id)
+  - [`GET /twhp/api/provincialOfficers/enrolls/{id}`](#get-twhp-api-provincialofficers-enrolls-id)
   - [`GET /twhp/api/provincialOfficers/covers/{coverId}/answers`](#get-twhp-api-provincialofficers-covers-coverid-answers)
 
 ## admins
@@ -102,251 +102,6 @@
   | `message` | `string` | yes |  |
 
 - `400` — Response for status 400
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-
----
-
-### `GET /twhp/api/admins/enrolls`
-
-
-ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมด (กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
-| `region` | query | — | `number` |  |
-| `provinceId` | query | — | `number` |  |
-| `page` | query | — | `string<numeric> \| number` |  |
-| `limit` | query | — | `string<numeric> \| number` |  |
-| `search` | query | — | `string` |  |
-| `fiscalYear` | query | — | `string<numeric> \| number` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `items` | `object[]` | yes |  |
-  | `meta` | `object` | yes |  |
-
-
----
-
-### `POST /twhp/api/admins/invitations`
-
-
-เชิญบุคคลทางอีเมล บัญชีจะถูกสร้างเมื่อผู้รับตอบรับคำเชิญ
-
-**Request body** (`application/json`)
-
-```json
-{
-  "anyOf": [
-    {
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "role",
-        "email",
-        "firstName",
-        "lastName",
-        "phoneNumber",
-        "level",
-        "region"
-      ],
-      "properties": {
-        "role": {
-          "const": "Evaluator",
-          "type": "string"
-        },
-        "email": {
-          "format": "email",
-          "type": "string"
-        },
-        "firstName": {
-          "type": "string"
-        },
-        "lastName": {
-          "type": "string"
-        },
-        "phoneNumber": {
-          "type": "string"
-        },
-        "level": {
-          "anyOf": [
-            {
-              "const": "Mental",
-              "type": "string"
-            },
-            {
-              "const": "DOH",
-              "type": "string"
-            },
-            {
-              "const": "ODPC",
-              "type": "string"
-            }
-          ]
-        },
-        "region": {
-          "minimum": -2147483648,
-          "maximum": 2147483647,
-          "type": "integer"
-        },
-        "provinceId": {
-          "not": {}
-        }
-      }
-    },
-    {
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "role",
-        "email",
-        "firstName",
-        "lastName",
-        "phoneNumber",
-        "provinceId"
-      ],
-      "properties": {
-        "role": {
-          "const": "Provincial",
-          "type": "string"
-        },
-        "email": {
-          "format": "email",
-          "type": "string"
-        },
-        "firstName": {
-          "type": "string"
-        },
-        "lastName": {
-          "type": "string"
-        },
-        "phoneNumber": {
-          "type": "string"
-        },
-        "provinceId": {
-          "minimum": -2147483648,
-          "maximum": 2147483647,
-          "type": "integer"
-        },
-        "level": {
-          "not": {}
-        },
-        "region": {
-          "not": {}
-        }
-      }
-    }
-  ]
-}
-```
-
-**Responses**
-
-- `201` — Response for status 201
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `id` | `number` | yes |  |
-  | `message` | `string` | yes |  |
-
-- `400` — Response for status 400
-
----
-
-### `DELETE /twhp/api/admins/invitations/{id}`
-
-
-ยกเลิกคำเชิญที่ยังไม่ตอบรับ และลบคำเชิญออกจากระบบ
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `id` | path | yes | `string<integer> \| integer` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-- `404` — Response for status 404
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-
----
-
-### `PATCH /twhp/api/admins/invitations/{id}/email`
-
-
-แก้ไขอีเมลของคำเชิญที่ยังไม่ตอบรับ และส่งลิงก์ใหม่ไปยังอีเมลที่แก้ไข
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `id` | path | yes | `string<integer> \| integer` |  |
-
-**Request body** (`application/json`)
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `email` | `string<email>` | yes |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-- `400` — Response for status 400
-- `404` — Response for status 404
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-
----
-
-### `POST /twhp/api/admins/invitations/{id}/resend`
-
-
-ส่งลิงก์คำเชิญใหม่ ลิงก์เดิมจะใช้ไม่ได้และมีอายุใหม่ 10 นาที
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `id` | path | yes | `string<integer> \| integer` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-- `404` — Response for status 404
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
@@ -425,6 +180,256 @@
 
 ---
 
+### `GET /twhp/api/admins/enrolls`
+
+
+ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมด (กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
+| `region` | query | — | `number` |  |
+| `provinceId` | query | — | `number` |  |
+| `page` | query | — | `string<numeric> \| number` |  |
+| `limit` | query | — | `string<numeric> \| number` |  |
+| `search` | query | — | `string` |  |
+| `fiscalYear` | query | — | `string<numeric> \| number` |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `items` | `object[]` | yes |  |
+  | `meta` | `object` | yes |  |
+
+
+---
+
+### `GET /twhp/api/admins/staff`
+
+
+รายชื่อผู้ประเมิน เจ้าหน้าที่จังหวัด และคำเชิญที่ยังไม่ถูกตอบรับ พร้อมสถานะ accepted, pending หรือ expired เรียงลำดับคำเชิญก่อนตาม invitationId จากน้อยไปมาก แล้วจึงเป็นบัญชีตาม accountId จากน้อยไปมาก
+
+**Responses**
+
+- `200` — Response for status 200
+
+---
+
+### `POST /twhp/api/admins/invitations/{id}/resend`
+
+
+ส่งลิงก์คำเชิญใหม่ ลิงก์เดิมจะใช้ไม่ได้และมีอายุใหม่ 24 ชั่วโมง
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | `string<integer> \| integer` |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
+### `PATCH /twhp/api/admins/invitations/{id}/email`
+
+
+แก้ไขอีเมลของคำเชิญที่ยังไม่ตอบรับ และส่งลิงก์ใหม่ไปยังอีเมลที่แก้ไข
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | `string<integer> \| integer` |  |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `email` | `string<email>` | yes |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `400` — Response for status 400
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
+### `DELETE /twhp/api/admins/invitations/{id}`
+
+
+ยกเลิกคำเชิญที่ยังไม่ตอบรับ และลบคำเชิญออกจากระบบ
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | `string<integer> \| integer` |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
+### `POST /twhp/api/admins/invitations`
+
+
+เชิญบุคคลทางอีเมล บัญชีจะถูกสร้างเมื่อผู้รับตอบรับคำเชิญ
+
+**Request body** (`application/json`)
+
+```json
+{
+  "anyOf": [
+    {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "role",
+        "email",
+        "level",
+        "region"
+      ],
+      "properties": {
+        "role": {
+          "const": "Evaluator",
+          "type": "string"
+        },
+        "email": {
+          "format": "email",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "const": "Mental",
+              "type": "string"
+            },
+            {
+              "const": "DOH",
+              "type": "string"
+            },
+            {
+              "const": "ODPC",
+              "type": "string"
+            }
+          ]
+        },
+        "region": {
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "type": "integer"
+        },
+        "provinceId": {
+          "not": {}
+        },
+        "firstName": {
+          "not": {}
+        },
+        "lastName": {
+          "not": {}
+        },
+        "phoneNumber": {
+          "not": {}
+        }
+      }
+    },
+    {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "role",
+        "email",
+        "provinceId"
+      ],
+      "properties": {
+        "role": {
+          "const": "Provincial",
+          "type": "string"
+        },
+        "email": {
+          "format": "email",
+          "type": "string"
+        },
+        "provinceId": {
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "type": "integer"
+        },
+        "level": {
+          "not": {}
+        },
+        "region": {
+          "not": {}
+        },
+        "firstName": {
+          "not": {}
+        },
+        "lastName": {
+          "not": {}
+        },
+        "phoneNumber": {
+          "not": {}
+        }
+      }
+    }
+  ]
+}
+```
+
+**Responses**
+
+- `201` — Response for status 201
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `id` | `number` | yes |  |
+  | `message` | `string` | yes |  |
+
+- `400` — Response for status 400
+
+---
+
 ### `GET /twhp/api/admins/score`
 
 
@@ -449,91 +454,6 @@
   | --- | --- | --- | --- |
   | `items` | `object[]` | yes |  |
   | `meta` | `object` | yes |  |
-
-
----
-
-### `GET /twhp/api/admins/enrolls/{id}`
-
-
-ดึงข้อมูลการสมัครเข้าร่วมโครงการตาม id
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `id` | path | yes | `number` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `id` | `integer` | yes |  |
-  | `enrollDate` | `string` | yes |  |
-  | `factoryId` | `integer` | yes |  |
-  | `evalDohId` | `integer` | yes |  |
-  | `evalOdpcId` | `integer` | yes |  |
-  | `evalMentalId` | `integer` | yes |  |
-  | `employeeThM` | `integer` | yes |  |
-  | `employeeMmM` | `integer` | yes |  |
-  | `employeeKhM` | `integer` | yes |  |
-  | `employeeLaM` | `integer` | yes |  |
-  | `employeeVnM` | `integer` | yes |  |
-  | `employeeCnM` | `integer` | yes |  |
-  | `employeePhM` | `integer` | yes |  |
-  | `employeeJpM` | `integer` | yes |  |
-  | `employeeInM` | `integer` | yes |  |
-  | `employeeOtherM` | `integer` | yes |  |
-  | `employeeThF` | `integer` | yes |  |
-  | `employeeMmF` | `integer` | yes |  |
-  | `employeeKhF` | `integer` | yes |  |
-  | `employeeLaF` | `integer` | yes |  |
-  | `employeeVnF` | `integer` | yes |  |
-  | `employeeCnF` | `integer` | yes |  |
-  | `employeePhF` | `integer` | yes |  |
-  | `employeeJpF` | `integer` | yes |  |
-  | `employeeInF` | `integer` | yes |  |
-  | `employeeOtherF` | `integer` | yes |  |
-  | `standardHc` | `boolean` | yes |  |
-  | `fileStandardHcUrl` | `string \| null` | yes |  |
-  | `standardSan` | `boolean` | yes |  |
-  | `fileStandardSanUrl` | `string \| null` | yes |  |
-  | `standardSanPlus` | `boolean` | yes |  |
-  | `fileStandardSanPlusUrl` | `string \| null` | yes |  |
-  | `standardWellness` | `boolean` | yes |  |
-  | `fileStandardWellnessUrl` | `string \| null` | yes |  |
-  | `standardSafety` | `boolean` | yes |  |
-  | `fileStandardSafetyUrl` | `string \| null` | yes |  |
-  | `standardTis18001` | `boolean` | yes |  |
-  | `fileStandardTis18001Url` | `string \| null` | yes |  |
-  | `standardIso45001` | `boolean` | yes |  |
-  | `fileStandardIso45001Url` | `string \| null` | yes |  |
-  | `standardIso14001` | `boolean` | yes |  |
-  | `fileStandardIso14001Url` | `string \| null` | yes |  |
-  | `standardZero` | `boolean` | yes |  |
-  | `fileStandardZeroUrl` | `string \| null` | yes |  |
-  | `standard5S` | `boolean` | yes |  |
-  | `fileStandard5SUrl` | `string \| null` | yes |  |
-  | `standardHas` | `boolean` | yes |  |
-  | `fileStandardHasUrl` | `string \| null` | yes |  |
-  | `safetyOfficerPrefix` | `string` | yes |  |
-  | `safetyOfficerFirstName` | `string` | yes |  |
-  | `safetyOfficerLastName` | `string` | yes |  |
-  | `safetyOfficerPosition` | `string` | yes |  |
-  | `safetyOfficerEmail` | `string \| null` | yes |  |
-  | `safetyOfficerPhone` | `string \| null` | yes |  |
-  | `safetyOfficerLineId` | `string \| null` | yes |  |
-  | `province_name_th` | `string \| null` | yes |  |
-  | `district_name_th` | `string \| null` | yes |  |
-  | `subdistrict_name_th` | `string \| null` | yes |  |
-
-- `404` — Response for status 404
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
 
 
 ---
@@ -670,21 +590,16 @@ update ข้อมูลของ สปก. ตาม id ของสปก.
 
 ---
 
-### `POST /twhp/api/admins/covers/{coverId}/finalize`
+### `GET /twhp/api/admins/enrolls/{id}`
 
 
-สรุปผลทั้งฝาประเมิน (ผู้ดูแลระบบทำหน้าที่ ODPC ระดับประเทศ; อ่าน answerLogs ล่าสุด, gate in_review, แปลง recommended→finished, บันทึก transition, คำนวณเกรด, ส่งอีเมล)
+ดึงข้อมูลการสมัครเข้าร่วมโครงการตาม id
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `coverId` | path | yes | `number` |  |
-
-**Request body** (`application/json`)
-
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
+| `id` | path | yes | `number` |  |
 
 **Responses**
 
@@ -692,29 +607,66 @@ update ข้อมูลของ สปก. ตาม id ของสปก.
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-  | `coverStatus` | `string` | yes |  |
-  | `grade` | `string \| string \| string \| string \| string \| null` | yes |  |
-
-- `400` — Response for status 400
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-- `403` — Response for status 403
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
+  | `id` | `integer` | yes |  |
+  | `enrollDate` | `string` | yes |  |
+  | `factoryId` | `integer` | yes |  |
+  | `evalDohId` | `integer \| null` | yes |  |
+  | `evalOdpcId` | `integer \| null` | yes |  |
+  | `evalMentalId` | `integer \| null` | yes |  |
+  | `employeeThM` | `integer` | yes |  |
+  | `employeeMmM` | `integer` | yes |  |
+  | `employeeKhM` | `integer` | yes |  |
+  | `employeeLaM` | `integer` | yes |  |
+  | `employeeVnM` | `integer` | yes |  |
+  | `employeeCnM` | `integer` | yes |  |
+  | `employeePhM` | `integer` | yes |  |
+  | `employeeJpM` | `integer` | yes |  |
+  | `employeeInM` | `integer` | yes |  |
+  | `employeeOtherM` | `integer` | yes |  |
+  | `employeeThF` | `integer` | yes |  |
+  | `employeeMmF` | `integer` | yes |  |
+  | `employeeKhF` | `integer` | yes |  |
+  | `employeeLaF` | `integer` | yes |  |
+  | `employeeVnF` | `integer` | yes |  |
+  | `employeeCnF` | `integer` | yes |  |
+  | `employeePhF` | `integer` | yes |  |
+  | `employeeJpF` | `integer` | yes |  |
+  | `employeeInF` | `integer` | yes |  |
+  | `employeeOtherF` | `integer` | yes |  |
+  | `standardHc` | `boolean` | yes |  |
+  | `fileStandardHcUrl` | `string \| null` | yes |  |
+  | `standardSan` | `boolean` | yes |  |
+  | `fileStandardSanUrl` | `string \| null` | yes |  |
+  | `standardSanPlus` | `boolean` | yes |  |
+  | `fileStandardSanPlusUrl` | `string \| null` | yes |  |
+  | `standardWellness` | `boolean` | yes |  |
+  | `fileStandardWellnessUrl` | `string \| null` | yes |  |
+  | `standardSafety` | `boolean` | yes |  |
+  | `fileStandardSafetyUrl` | `string \| null` | yes |  |
+  | `standardTis18001` | `boolean` | yes |  |
+  | `fileStandardTis18001Url` | `string \| null` | yes |  |
+  | `standardIso45001` | `boolean` | yes |  |
+  | `fileStandardIso45001Url` | `string \| null` | yes |  |
+  | `standardIso14001` | `boolean` | yes |  |
+  | `fileStandardIso14001Url` | `string \| null` | yes |  |
+  | `standardZero` | `boolean` | yes |  |
+  | `fileStandardZeroUrl` | `string \| null` | yes |  |
+  | `standard5S` | `boolean` | yes |  |
+  | `fileStandard5SUrl` | `string \| null` | yes |  |
+  | `standardHas` | `boolean` | yes |  |
+  | `fileStandardHasUrl` | `string \| null` | yes |  |
+  | `safetyOfficerPrefix` | `string` | yes |  |
+  | `safetyOfficerFirstName` | `string` | yes |  |
+  | `safetyOfficerLastName` | `string` | yes |  |
+  | `safetyOfficerPosition` | `string` | yes |  |
+  | `safetyOfficerEmail` | `string \| null` | yes |  |
+  | `safetyOfficerPhone` | `string \| null` | yes |  |
+  | `safetyOfficerLineId` | `string \| null` | yes |  |
+  | `province_name_th` | `string \| null` | yes |  |
+  | `district_name_th` | `string \| null` | yes |  |
+  | `subdistrict_name_th` | `string \| null` | yes |  |
 
 - `404` — Response for status 404
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-- `500` — Response for status 500
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
@@ -744,6 +696,60 @@ update ข้อมูลของ สปก. ตาม id ของสปก.
   | `standards` | `object[]` | yes |  |
 
 - `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
+### `POST /twhp/api/admins/covers/{coverId}/finalize`
+
+
+สรุปผลทั้งฝาประเมิน (ผู้ดูแลระบบทำหน้าที่ ODPC ระดับประเทศ; อ่าน answerLogs ล่าสุด, gate in_review, แปลง recommended→finished, บันทึก transition, คำนวณเกรด, ส่งอีเมล)
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `coverId` | path | yes | `number` |  |
+
+**Request body** (`application/json`)
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+  | `coverStatus` | `string` | yes |  |
+  | `grade` | `string \| string \| string \| string \| string \| null` | yes |  |
+  | `consecutiveYears` | `string<integer> \| integer \| null` | yes |  |
+
+- `400` — Response for status 400
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `403` — Response for status 403
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+- `500` — Response for status 500
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
@@ -868,17 +874,6 @@ update ข้อมูลของ สปก. ตาม id ของสปก.
   | --- | --- | --- | --- |
   | `message` | `string` | yes |  |
 
-
----
-
-### `GET /twhp/api/admins/staff`
-
-
-รายชื่อผู้ประเมิน เจ้าหน้าที่จังหวัด และคำเชิญที่ยังไม่ถูกตอบรับ พร้อมสถานะ accepted, pending หรือ expired เรียงลำดับคำเชิญก่อนตาม invitationId จากน้อยไปมาก แล้วจึงเป็นบัญชีตาม accountId จากน้อยไปมาก
-
-**Responses**
-
-- `200` — Response for status 200
 
 ---
 
@@ -1063,14 +1058,18 @@ reset password
 ### `POST /twhp/api/authentication/accept-invitation`
 
 
-ตอบรับคำเชิญและตั้งรหัสผ่าน ไม่มีการเข้าสู่ระบบให้อัตโนมัติ
+ตอบรับคำเชิญ ตั้งชื่อผู้ใช้ รหัสผ่าน ชื่อ นามสกุล และเบอร์โทรศัพท์ ไม่มีการเข้าสู่ระบบให้อัตโนมัติ ตอบ 400 invalid token เมื่อลิงก์ใช้ไม่ได้ และ 400 username already exists เมื่อชื่อผู้ใช้ซ้ำกับบัญชีอื่นโดยไม่สนตัวพิมพ์ ซึ่งลิงก์ยังใช้ซ้ำได้
 
 **Request body** (`application/json`)
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `token` | `string` | yes |  |
+| `username` | `string` | yes |  |
 | `password` | `string` | yes |  |
+| `firstName` | `string` | yes |  |
+| `lastName` | `string` | yes |  |
+| `phoneNumber` | `string` | yes |  |
 
 **Responses**
 
@@ -1084,7 +1083,7 @@ reset password
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
+  | `message` | `"invalid token" \| "username already exists"` | yes |  |
 
 
 ---
@@ -1176,16 +1175,17 @@ logout
 
 ---
 
-### `GET /twhp/api/evaluators/enrolls`
+### `GET /twhp/api/evaluators/factories`
 
 
-ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมดตามเขตสุขภาพ (กรองตามจังหวัดในเขตของตนได้ด้วย ?provinceId= กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
+ดึงข้อมูลสปก. ทั้งหมดตามเขตสุขภาพ (แบ่งหน้าด้วย ?page= และ ?limit=)
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
+| `validated` | query | yes | `boolean` |  |
+| `enrolled` | query | — | `boolean` |  |
 | `provinceId` | query | — | `number` |  |
 | `page` | query | — | `string<numeric> \| number` |  |
 | `limit` | query | — | `string<numeric> \| number` |  |
@@ -1210,17 +1210,16 @@ logout
 
 ---
 
-### `GET /twhp/api/evaluators/factories`
+### `GET /twhp/api/evaluators/enrolls`
 
 
-ดึงข้อมูลสปก. ทั้งหมดตามเขตสุขภาพ (แบ่งหน้าด้วย ?page= และ ?limit=)
+ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมดตามเขตสุขภาพ (กรองตามจังหวัดในเขตของตนได้ด้วย ?provinceId= กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `validated` | query | yes | `boolean` |  |
-| `enrolled` | query | — | `boolean` |  |
+| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
 | `provinceId` | query | — | `number` |  |
 | `page` | query | — | `string<numeric> \| number` |  |
 | `limit` | query | — | `string<numeric> \| number` |  |
@@ -1278,6 +1277,52 @@ logout
 
 ---
 
+### `GET /twhp/api/evaluators/factories/{id}`
+
+
+ดึงข้อมูลสปก. ตาม id
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | `number` |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `account_id` | `number` | yes |  |
+  | `factory_type` | `number` | yes |  |
+  | `name_th` | `string` | yes |  |
+  | `name_en` | `string` | yes |  |
+  | `tsic_code` | `string` | yes |  |
+  | `address_no` | `string` | yes |  |
+  | `soi` | `string \| null` | yes |  |
+  | `road` | `string \| null` | yes |  |
+  | `zipcode` | `string` | yes |  |
+  | `phone_number` | `string` | yes |  |
+  | `fax_number` | `string \| null` | yes |  |
+  | `province_id` | `number` | yes |  |
+  | `district_id` | `number` | yes |  |
+  | `subdistrict_id` | `number` | yes |  |
+  | `is_validate` | `boolean` | yes |  |
+  | `username` | `string` | yes |  |
+  | `province_name_th` | `string` | yes |  |
+  | `district_name_th` | `string` | yes |  |
+  | `subdistrict_name_th` | `string` | yes |  |
+
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
 ### `GET /twhp/api/evaluators/enrolls/{id}`
 
 
@@ -1298,9 +1343,9 @@ logout
   | `id` | `integer` | yes |  |
   | `enrollDate` | `string` | yes |  |
   | `factoryId` | `integer` | yes |  |
-  | `evalDohId` | `integer` | yes |  |
-  | `evalOdpcId` | `integer` | yes |  |
-  | `evalMentalId` | `integer` | yes |  |
+  | `evalDohId` | `integer \| null` | yes |  |
+  | `evalOdpcId` | `integer \| null` | yes |  |
+  | `evalMentalId` | `integer \| null` | yes |  |
   | `employeeThM` | `integer` | yes |  |
   | `employeeMmM` | `integer` | yes |  |
   | `employeeKhM` | `integer` | yes |  |
@@ -1363,16 +1408,16 @@ logout
 
 ---
 
-### `GET /twhp/api/evaluators/factories/{id}`
+### `GET /twhp/api/evaluators/covers/{coverId}/answers`
 
 
-ดึงข้อมูลสปก. ตาม id
+ดูคำตอบในฝาประเมิน กรองตาม level ของผู้ประเมิน
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `id` | path | yes | `number` |  |
+| `coverId` | path | yes | `number` |  |
 
 **Responses**
 
@@ -1380,25 +1425,8 @@ logout
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
-  | `account_id` | `number` | yes |  |
-  | `factory_type` | `number` | yes |  |
-  | `name_th` | `string` | yes |  |
-  | `name_en` | `string` | yes |  |
-  | `tsic_code` | `string` | yes |  |
-  | `address_no` | `string` | yes |  |
-  | `soi` | `string \| null` | yes |  |
-  | `road` | `string \| null` | yes |  |
-  | `zipcode` | `string` | yes |  |
-  | `phone_number` | `string` | yes |  |
-  | `fax_number` | `string \| null` | yes |  |
-  | `province_id` | `number` | yes |  |
-  | `district_id` | `number` | yes |  |
-  | `subdistrict_id` | `number` | yes |  |
-  | `is_validate` | `boolean` | yes |  |
-  | `username` | `string` | yes |  |
-  | `province_name_th` | `string` | yes |  |
-  | `district_name_th` | `string` | yes |  |
-  | `subdistrict_name_th` | `string` | yes |  |
+  | `answers` | `object[]` | yes |  |
+  | `standards` | `object[]` | yes |  |
 
 - `404` — Response for status 404
 
@@ -1434,6 +1462,7 @@ logout
   | `message` | `string` | yes |  |
   | `coverStatus` | `string` | yes |  |
   | `grade` | `string \| string \| string \| string \| string \| null` | yes |  |
+  | `consecutiveYears` | `string<integer> \| integer \| null` | yes |  |
 
 - `400` — Response for status 400
 
@@ -1454,35 +1483,6 @@ logout
   | `message` | `string` | yes |  |
 
 - `500` — Response for status 500
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-
----
-
-### `GET /twhp/api/evaluators/covers/{coverId}/answers`
-
-
-ดูคำตอบในฝาประเมิน กรองตาม level ของผู้ประเมิน
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `coverId` | path | yes | `number` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `answers` | `object[]` | yes |  |
-  | `standards` | `object[]` | yes |  |
-
-- `404` — Response for status 404
 
   | Field | Type | Required | Description |
   | --- | --- | --- | --- |
@@ -1932,17 +1932,6 @@ logout
 
 ---
 
-### `GET /twhp/api/factories/assessments/questions`
-
-
-ดึงข้อมูลคำถาม
-
-**Responses**
-
-- `200` — Response for status 200
-
----
-
 ### `GET /twhp/api/factories/assessments/answers`
 
 
@@ -2116,6 +2105,17 @@ logout
 
 ---
 
+### `GET /twhp/api/factories/assessments/questions`
+
+
+ดึงข้อมูลคำถาม
+
+**Responses**
+
+- `200` — Response for status 200
+
+---
+
 ### `GET /twhp/api/factories/assessments/score`
 
 
@@ -2140,6 +2140,7 @@ logout
   | `enrollId` | `number` | yes |  |
   | `fiscalYear` | `number` | — |  |
   | `grade` | `string \| string \| string \| string \| string \| null` | — |  |
+  | `consecutiveYears` | `string<integer> \| integer \| null` | — |  |
   | `scoring` | `object` | yes |  |
 
 - `400` — Response for status 400
@@ -2266,16 +2267,17 @@ Get a 5-minute presigned URL for a stored file
 
 ---
 
-### `GET /twhp/api/provincialOfficers/enrolls`
+### `GET /twhp/api/provincialOfficers/factories`
 
 
-ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมดของจังหวัด (กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
+ดึงข้อมูลโรงงานทั้งหมดในจังหวัด (แบ่งหน้าด้วย ?page= และ ?limit=)
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
+| `validated` | query | yes | `boolean` |  |
+| `enrolled` | query | — | `boolean` |  |
 | `page` | query | — | `string<numeric> \| number` |  |
 | `limit` | query | — | `string<numeric> \| number` |  |
 | `search` | query | — | `string` |  |
@@ -2299,17 +2301,16 @@ Get a 5-minute presigned URL for a stored file
 
 ---
 
-### `GET /twhp/api/provincialOfficers/factories`
+### `GET /twhp/api/provincialOfficers/enrolls`
 
 
-ดึงข้อมูลโรงงานทั้งหมดในจังหวัด (แบ่งหน้าด้วย ?page= และ ?limit=)
+ดึงข้อมูลการสมัครเข้าร่วมโครงการทั้งหมดของจังหวัด (กรองตามสถานะ cover ได้ด้วย ?coverStatus= และแบ่งหน้าด้วย ?page= ?limit=)
 
 **Parameters**
 
 | Name | In | Required | Type | Description |
 | --- | --- | --- | --- | --- |
-| `validated` | query | yes | `boolean` |  |
-| `enrolled` | query | — | `boolean` |  |
+| `coverStatus` | query | — | `"finished" \| "in_progress" \| "in_review" \| "none"` |  |
 | `page` | query | — | `string<numeric> \| number` |  |
 | `limit` | query | — | `string<numeric> \| number` |  |
 | `search` | query | — | `string` |  |
@@ -2365,6 +2366,52 @@ Get a 5-minute presigned URL for a stored file
 
 ---
 
+### `GET /twhp/api/provincialOfficers/factories/{id}`
+
+
+ดึงข้อมูลโรงงานตาม id ภายในจังหวัดของเจ้าหน้าที่
+
+**Parameters**
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | yes | `number` |  |
+
+**Responses**
+
+- `200` — Response for status 200
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `account_id` | `number` | yes |  |
+  | `factory_type` | `number` | yes |  |
+  | `name_th` | `string` | yes |  |
+  | `name_en` | `string` | yes |  |
+  | `tsic_code` | `string` | yes |  |
+  | `address_no` | `string` | yes |  |
+  | `soi` | `string \| null` | yes |  |
+  | `road` | `string \| null` | yes |  |
+  | `zipcode` | `string` | yes |  |
+  | `phone_number` | `string` | yes |  |
+  | `fax_number` | `string \| null` | yes |  |
+  | `province_id` | `number` | yes |  |
+  | `district_id` | `number` | yes |  |
+  | `subdistrict_id` | `number` | yes |  |
+  | `is_validate` | `boolean` | yes |  |
+  | `username` | `string` | yes |  |
+  | `province_name_th` | `string` | yes |  |
+  | `district_name_th` | `string` | yes |  |
+  | `subdistrict_name_th` | `string` | yes |  |
+
+- `404` — Response for status 404
+
+  | Field | Type | Required | Description |
+  | --- | --- | --- | --- |
+  | `message` | `string` | yes |  |
+
+
+---
+
 ### `GET /twhp/api/provincialOfficers/enrolls/{id}`
 
 
@@ -2385,9 +2432,9 @@ Get a 5-minute presigned URL for a stored file
   | `id` | `integer` | yes |  |
   | `enrollDate` | `string` | yes |  |
   | `factoryId` | `integer` | yes |  |
-  | `evalDohId` | `integer` | yes |  |
-  | `evalOdpcId` | `integer` | yes |  |
-  | `evalMentalId` | `integer` | yes |  |
+  | `evalDohId` | `integer \| null` | yes |  |
+  | `evalOdpcId` | `integer \| null` | yes |  |
+  | `evalMentalId` | `integer \| null` | yes |  |
   | `employeeThM` | `integer` | yes |  |
   | `employeeMmM` | `integer` | yes |  |
   | `employeeKhM` | `integer` | yes |  |
@@ -2440,52 +2487,6 @@ Get a 5-minute presigned URL for a stored file
   | `province_name_th` | `string \| null` | yes |  |
   | `district_name_th` | `string \| null` | yes |  |
   | `subdistrict_name_th` | `string \| null` | yes |  |
-
-- `404` — Response for status 404
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `message` | `string` | yes |  |
-
-
----
-
-### `GET /twhp/api/provincialOfficers/factories/{id}`
-
-
-ดึงข้อมูลโรงงานตาม id ภายในจังหวัดของเจ้าหน้าที่
-
-**Parameters**
-
-| Name | In | Required | Type | Description |
-| --- | --- | --- | --- | --- |
-| `id` | path | yes | `number` |  |
-
-**Responses**
-
-- `200` — Response for status 200
-
-  | Field | Type | Required | Description |
-  | --- | --- | --- | --- |
-  | `account_id` | `number` | yes |  |
-  | `factory_type` | `number` | yes |  |
-  | `name_th` | `string` | yes |  |
-  | `name_en` | `string` | yes |  |
-  | `tsic_code` | `string` | yes |  |
-  | `address_no` | `string` | yes |  |
-  | `soi` | `string \| null` | yes |  |
-  | `road` | `string \| null` | yes |  |
-  | `zipcode` | `string` | yes |  |
-  | `phone_number` | `string` | yes |  |
-  | `fax_number` | `string \| null` | yes |  |
-  | `province_id` | `number` | yes |  |
-  | `district_id` | `number` | yes |  |
-  | `subdistrict_id` | `number` | yes |  |
-  | `is_validate` | `boolean` | yes |  |
-  | `username` | `string` | yes |  |
-  | `province_name_th` | `string` | yes |  |
-  | `district_name_th` | `string` | yes |  |
-  | `subdistrict_name_th` | `string` | yes |  |
 
 - `404` — Response for status 404
 

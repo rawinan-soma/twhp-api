@@ -147,7 +147,8 @@ operations from the presence of a command in these documents.
 - ADRs explain accepted design intent. If implementation conflicts with an ADR, surface the conflict
   before changing either side.
 - `CONTEXT.md` was updated on 2026-08-25 alongside ADR-0012, extended through 2026-11-10 (Invitation,
-  Factory Name Search, Prior Award), and re-checked on 2026-11-11. It is current for the verdict, score,
+  Factory Name Search, Prior Award), re-checked on 2026-11-11, and its Invitation entry updated on
+  2026-12-04 for spec #85. It is current for the verdict, score,
   review, and staff vocabulary. It retains superseded passages deliberately, marked as provenance — read the
   supersession notes rather than the struck-through text.
 - `docs/api/openapi.json`, `docs/api/API.md`, and `docs/api/index.html` are snapshots and have known
