@@ -46,7 +46,7 @@ These statements describe consistent repository structure, not production availa
 - An empty rendered `NGINX_API_KEY` can make the staging/production proxy accept a missing API-key header.
 - Health checks are liveness-only; there is no CI, readiness check, worker health check, or tested restore. `deploy/production/` adds a manual release with a pre-release `pg_dump` and an image rollback, but no restore procedure.
 - Until 2026-11-09 (#41) the four role guards accepted any valid session. That is fixed and tested, but any deployment older than `55bc8a8` still has the defect.
-- Invitation links expire 10 minutes after they are sent, and the frontend must serve `/accept-invitation`; see [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) and [frontend invitation workflow](frontend-invitation-workflow.md).
+- Invitation links expire 24 hours after they are sent, and the frontend must serve `/accept-invitation`; see [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) and [frontend invitation workflow](frontend-invitation-workflow.md).
 
 The prioritized evidence and remediation sequence are in [Technical debt](technical-debt.md).
 

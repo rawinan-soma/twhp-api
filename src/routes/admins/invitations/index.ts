@@ -13,7 +13,7 @@ const pendingInvitationRoutes = (app: App) =>
     group
       .use(adminGuard)
       .post("/resend", async ({ params: { id } }) => await invitationService.resend(id), {
-        detail: { description: "ส่งลิงก์คำเชิญใหม่ ลิงก์เดิมจะใช้ไม่ได้และมีอายุใหม่ 10 นาที" },
+        detail: { description: "ส่งลิงก์คำเชิญใหม่ ลิงก์เดิมจะใช้ไม่ได้และมีอายุใหม่ 24 ชั่วโมง" },
         response: {
           200: t.Object({ message: t.String({ default: "invitation resent" }) }),
           404: t.Object({ message: t.String({ default: "invitation not found" }) }),

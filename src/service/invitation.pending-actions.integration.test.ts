@@ -24,6 +24,7 @@ const describeDb = dbReachable ? describe : describe.skip;
 
 const INVITATIONS_ROUTE = "src/routes/admins/invitations/index.ts";
 const AUTHENTICATION_ROUTE = "src/routes/authentication/index.ts";
+const STAFF_ROUTE = "src/routes/admins/staff/index.ts";
 
 const ADMIN_ID = 99530;
 const TEST_PREFIX = "inv53-";
@@ -31,6 +32,7 @@ const PASSWORD = "chosen-by-the-invitee";
 const INVALID_TOKEN = { message: "invalid token" };
 const NOT_FOUND = { message: "invitation not found" };
 const UNUSED_INVITATION_ID = 2_147_483_000;
+const LINK_LIFETIME_SECONDS = 24 * 60 * 60;
 
 const newEmail = () => `${TEST_PREFIX}${crypto.randomUUID()}@test.com`;
 
@@ -117,6 +119,27 @@ const expireInvitation = (id: number) =>
     .set({ expiresAt: new Date(Date.now() - 1000) })
     .where(eq(invitations.id, id));
 
+const expectFreshLink = async (id: number) => {
+  const row = await pendingRow(id);
+  const remainingSeconds = ((row?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
+  expect(remainingSeconds).toBeGreaterThan(LINK_LIFETIME_SECONDS - 10);
+  expect(remainingSeconds).toBeLessThanOrEqual(LINK_LIFETIME_SECONDS);
+};
+
+const issueLinkAgo = (id: number, interval: string) =>
+  db
+    .update(invitations)
+    .set({ expiresAt: sql`${invitations.expiresAt} - ${interval}::interval` })
+    .where(eq(invitations.id, id));
+
+const staffStatusOf = async (id: number) => {
+  const response = await authenticatedRequest(STAFF_ROUTE, { token: adminToken });
+  expect(response.status).toBe(200);
+  return response
+    .json<{ invitationId?: number; status: string }[]>()
+    .find((entry) => entry.invitationId === id)?.status;
+};
+
 const seedAccount = (values: { username: string; email: string }) =>
   db.insert(accounts).values({ ...values, password: "hashed", role: "Factory" });
 
@@ -183,6 +206,40 @@ describeDb("pending Invitation actions", () => {
     }
   });
 
+  describe("link lifetime", () => {
+    it("expires 24 hours after the Invitation is created", async () => {
+      const { id } = await invite();
+      await expectFreshLink(id);
+      expect(await staffStatusOf(id)).toBe("pending");
+    });
+
+    it("accepts a link issued more than 10 minutes ago", async () => {
+      const { id, email, token } = await invite();
+      await issueLinkAgo(id, "11 minutes");
+
+      expect(await staffStatusOf(id)).toBe("pending");
+      expect((await accept(token)).status).toBe(200);
+      expect(await accountsFor(email)).toHaveLength(1);
+    });
+
+    it("accepts a link issued just under 24 hours ago", async () => {
+      const { id, email, token } = await invite();
+      await issueLinkAgo(id, "23 hours 59 minutes");
+
+      expect((await accept(token)).status).toBe(200);
+      expect(await accountsFor(email)).toHaveLength(1);
+    });
+
+    it("refuses a link issued more than 24 hours ago and lists it as expired", async () => {
+      const { id, email, token } = await invite();
+      await issueLinkAgo(id, "24 hours 1 second");
+
+      await expectRefused(token);
+      expect(await accountsFor(email)).toHaveLength(0);
+      expect(await staffStatusOf(id)).toBe("expired");
+    });
+  });
+
   describe("resend", () => {
     it("voids the old link with the identical refusal and the new link works", async () => {
       const { id, email, token: oldToken } = await invite();
@@ -207,17 +264,14 @@ describeDb("pending Invitation actions", () => {
       expect((await accept(third)).status).toBe(200);
     });
 
-    it("issues a new 10 minutes on an expired Invitation, which can then be accepted", async () => {
+    it("issues a new 24 hours on an expired Invitation, which can then be accepted", async () => {
       const { id, email, token: oldToken } = await invite();
       await expireInvitation(id);
       await expectRefused(oldToken);
 
       const link = firstLink(await resend(id));
 
-      const row = await pendingRow(id);
-      const remainingSeconds = ((row?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
-      expect(remainingSeconds).toBeGreaterThan(590);
-      expect(remainingSeconds).toBeLessThanOrEqual(600);
+      await expectFreshLink(id);
       expect((await accept(link.token)).status).toBe(200);
       expect(await accountsFor(email)).toHaveLength(1);
     });
@@ -269,13 +323,14 @@ describeDb("pending Invitation actions", () => {
       expect((await pendingRow(id))?.email).toBe(corrected);
     });
 
-    it("issues a new link for an expired Invitation", async () => {
+    it("issues a new 24-hour link for an expired Invitation", async () => {
       const { id } = await invite();
       await expireInvitation(id);
       const corrected = newEmail();
 
       const link = firstLink(await correctEmail(id, corrected));
 
+      await expectFreshLink(id);
       expect((await accept(link.token)).status).toBe(200);
       expect(await accountsFor(corrected)).toHaveLength(1);
     });

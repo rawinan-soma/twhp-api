@@ -84,7 +84,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/factory-region-province-filter.evaluator.integration.test.ts` | 13 | Evaluator factory list filtered by province within the region |
 | `src/service/fiscal-year-addressing.integration.test.ts` | 19 | Query and role scoping for an addressed fiscal year |
 | `src/service/invitation.integration.test.ts` | 19 | Creating and accepting an Evaluator Invitation, refusals, route access (ADR-0015) |
-| `src/service/invitation.pending-actions.integration.test.ts` | 22 | Resend, email correction, and cancel of a pending Invitation |
+| `src/service/invitation.pending-actions.integration.test.ts` | 26 | Link lifetime, resend, email correction, and cancel of a pending Invitation |
 | `src/service/invitation.provincial.integration.test.ts` | 14 | Provincial Officer Invitations and the accepted Officer |
 | `src/service/pagination-contract.integration.test.ts` | 6 | Cross-endpoint envelope and `meta` consistency for the nine staff lists |
 | `src/service/profile-update.integration.test.ts` | 14 | Profile updates write only supplied fields, atomically, with hashed passwords |
