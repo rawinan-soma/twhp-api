@@ -23,10 +23,7 @@ export const createStaffService = (database: typeof db) => ({
           status: sql<"pending" | "expired">`
               CASE WHEN ${invitations.expiresAt} > now() THEN 'pending' ELSE 'expired' END`,
           role: sql<StaffEntry["role"]>`${invitations.role}`,
-          firstName: invitations.firstName,
-          lastName: invitations.lastName,
           email: invitations.email,
-          phoneNumber: invitations.phoneNumber,
           level: invitations.level,
           region: invitations.region,
           provinceId: invitations.provinceId,

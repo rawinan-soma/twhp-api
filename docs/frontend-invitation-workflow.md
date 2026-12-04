@@ -60,10 +60,7 @@ A pending invitation:
   "status": "pending",
   "invitationId": 1,
   "role": "Evaluator",
-  "firstName": "Eval",
-  "lastName": "New",
   "email": "eval-new@example.go.th",
-  "phoneNumber": "0800000001",
   "level": "ODPC",
   "region": 13,
   "provinceId": null,
@@ -100,6 +97,8 @@ Show these actions for each status:
 
 Use `invitationId` in every action URL. An accepted entry has no `invitationId`.
 
+A `pending` or `expired` entry has no `firstName`, `lastName`, or `phoneNumber` keys, because nobody has given them yet. The keys are left out, not set to `null`. Show the email in place of a name. An `accepted` entry has the name, phone number, and username that the person gave when they accepted.
+
 ## Admin: invite someone
 
 Call `POST /admins/invitations` when the Admin submits the form. Build the body for the selected role, and send only that role's fields.
@@ -110,9 +109,6 @@ Evaluator:
 {
   "role": "Evaluator",
   "email": "person@example.go.th",
-  "firstName": "Somchai",
-  "lastName": "Jaidee",
-  "phoneNumber": "0812345678",
   "level": "ODPC",
   "region": 13
 }
@@ -124,14 +120,11 @@ Provincial Officer:
 {
   "role": "Provincial",
   "email": "person@example.go.th",
-  "firstName": "Somchai",
-  "lastName": "Jaidee",
-  "phoneNumber": "0812345678",
   "provinceId": 10
 }
 ```
 
-`level` is one of `Mental`, `DOH`, or `ODPC`. An Evaluator body that contains `provinceId` is refused, and a Provincial body that contains `level` or `region` is refused.
+`level` is one of `Mental`, `DOH`, or `ODPC`. An Evaluator body that contains `provinceId` is refused, and a Provincial body that contains `level` or `region` is refused. A body of either role that contains `firstName`, `lastName`, or `phoneNumber` is refused: the invited person gives those when they accept. Do not show name or phone fields on the invite form.
 
 Fill the dropdowns from `GET /location/provinces`, which is public. It returns `[{ "name_th": "กระบี่", "province_id": 81, "health_region": 11 }]`. Use `province_id` for `provinceId`. Build the region list from the distinct `health_region` values.
 
@@ -157,7 +150,7 @@ The correction route also returns 400 with `email already exists` or `email alre
 
 All three routes return 404 `{ "message": "invitation not found" }` when the invitation is gone. This happens when another Admin cancelled it, or when the person accepted it while the page was open. On 404, reload the list.
 
-Only the email can be corrected. To change a name, phone number, role, level, region, or province, cancel the invitation and send a new one.
+Only the email can be corrected. To change the role, level, region, or province, cancel the invitation and send a new one.
 
 ## Invited person: accept the invitation
 

@@ -69,9 +69,6 @@ const invite = (overrides: Record<string, unknown> = {}, token: string | null = 
     body: {
       role: "Provincial",
       email: newEmail(),
-      firstName: "สมหญิง",
-      lastName: "รักดี",
-      phoneNumber: "0812345678",
       provinceId: ownProvince,
       ...overrides,
     },
@@ -289,9 +286,9 @@ describeDb("Provincial Officer Invitations", () => {
       ["Provincial with a level and a region", { level: "ODPC", region: 1 }],
       ["Evaluator with a province", { role: "Evaluator", level: "ODPC", region: 1 }],
       ["no province", { provinceId: undefined }],
-      ["no first name", { firstName: undefined }],
-      ["no last name", { lastName: undefined }],
-      ["no phone", { phoneNumber: undefined }],
+      ["a first name", { firstName: "สมหญิง" }],
+      ["a last name", { lastName: "รักดี" }],
+      ["a phone number", { phoneNumber: "0812345678" }],
       ["no email", { email: undefined }],
       ["a malformed email", { email: "not-an-email" }],
     ] as const)("refuses %s as a schema failure", async (_name, overrides) => {

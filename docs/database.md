@@ -190,17 +190,17 @@ No unique constraint ensures one Evaluator per `(region, level)`, and none is in
 
 ### Invitations
 
-`Invitations` is defined at `src/drizzle/schema.ts:287-312`. It holds pending Invitations for Evaluators and Provincial Officers only. Acceptance and cancel delete the row. Resend replaces `token_hash` and `expires_at`, and email correction also replaces `email`. The staff list derives `pending` or `expired` from `expires_at`; no status column exists (ADR-0015).
+`Invitations` is defined at `src/drizzle/schema.ts:281-303`. It holds pending Invitations for Evaluators and Provincial Officers only. Acceptance and cancel delete the row. Resend replaces `token_hash` and `expires_at`, and email correction also replaces `email`. The staff list derives `pending` or `expired` from `expires_at`; no status column exists (ADR-0015).
 
 - `id serial` — PK.
 - `email text` — unique, stored lowercase.
-- `role "Roles"`, `first_name`, `last_name`, `phone_number`.
+- `role "Roles"`. The row holds no name or phone number; the invited person gives them at acceptance, and they are stored on the Evaluator or Provincial Officer row (#89).
 - `level "EvaluatorLevels"`, `region int`, `province_id` — nullable. `province_id` is an FK to `Provinces.province_id`; update cascade, delete restrict.
 - `token_hash text` — unique SHA-256 of the link token.
 - `expires_at timestamptz`.
 - `Invitations_role_target` CHECK — an Evaluator row has `level` and `region` and no `province_id`. A Provincial row has `province_id` and no `level` or `region`. Other roles are rejected.
 
-Production does not run `db:push`, so the table is created by `deploy/production/invitations.sql`, run once before the first release that contains Invitations (see [Deployment](./deployment.md)).
+Production does not run `db:push`, so the table is created by `deploy/production/invitations.sql`, run once before the first release that contains Invitations. `deploy/production/invitations-drop-personal-details.sql` then deletes every pending Invitation and drops `first_name`, `last_name`, and `phone_number`, once, before the release that contains #89 (see [Deployment](./deployment.md)).
 
 ### Provinces
 

@@ -68,6 +68,18 @@ The first release that contains #82 stores new Enrollments with null `eval_doh_i
 
 On staging, `make -C deploy/staging migrate HOST=<ssh host>` applies the same change through `db:push`.
 
+### Releasing Invitations without the Admin's name and phone fields
+
+The first release that contains #89 drops `first_name`, `last_name`, and `phone_number` from `Invitations`. The invited person now gives these at acceptance. The API, the worker, and the frontend forms change together, so release them in this order.
+
+1. Review [`deploy/production/invitations-drop-personal-details.sql`](../deploy/production/invitations-drop-personal-details.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/invitations-drop-personal-details.sql`. Run it after `invitations.sql` if that has not run yet. It runs in one transaction. It deletes every pending Invitation and drops the three columns. Pending Invitations are not migrated, so the Admin invites those people again. It fails on a rerun, because a missing column is an unexpected state to inspect.
+2. Deploy the API and the rebuilt, pushed worker image together. Release the frontend invite form and accept form at the same time. With an old accept form, every accept fails validation. With an old invite form, every invite that still sends a name or phone number is refused.
+3. Do not create Invitations between step 1 and step 2. The old API cannot insert a row without the dropped columns.
+
+`fit-check` does not detect a column that the database has and the release no longer declares, so it does not stop a release that skips step 1. Without step 1, every new Invitation fails with a `NOT NULL` violation (500).
+
+On staging, `make -C deploy/staging migrate HOST=<ssh host>` drops the columns through `db:push`. When pending Invitations exist, `drizzle-kit` asks to confirm the data loss; the `ssh -t` session lets you answer. Rebuild `worker-dev` with `docker compose --profile staging up -d --build worker-dev`.
+
 ## Runtime and image construction
 
 Bun is the application runtime and package manager. Its exact version is **unresolved and unpinned**:
