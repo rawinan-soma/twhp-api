@@ -31,9 +31,19 @@ export type InvitationTarget = TargetByRole[InvitedRole];
 type InvitationRow<R extends InvitedRole = InvitedRole> = typeof invitations.$inferSelect &
   TargetByRole[R];
 
+type PersonalDetails = Pick<
+  typeof evaluators.$inferInsert,
+  "firstName" | "lastName" | "phoneNumber"
+>;
+
 type RoleRule<R extends InvitedRole> = {
   checkTarget(database: DbHandle, target: TargetByRole[R]): Promise<string | null>;
-  createProfile(tx: DbHandle, accountId: number, invitation: InvitationRow<R>): Promise<void>;
+  createProfile(
+    tx: DbHandle,
+    accountId: number,
+    target: TargetByRole[R],
+    details: PersonalDetails,
+  ): Promise<void>;
 };
 
 const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
@@ -46,14 +56,12 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "health region not found";
     },
-    createProfile: async (tx, accountId, invitation) => {
+    createProfile: async (tx, accountId, { level, region }, details) => {
       await tx.insert(evaluators).values({
         accountId,
-        level: invitation.level,
-        firstName: invitation.firstName,
-        lastName: invitation.lastName,
-        region: invitation.region,
-        phoneNumber: invitation.phoneNumber,
+        level,
+        region,
+        ...details,
         isChangePassword: true,
       });
     },
@@ -67,13 +75,11 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "province not found";
     },
-    createProfile: async (tx, accountId, invitation) => {
+    createProfile: async (tx, accountId, { provinceId }, details) => {
       await tx.insert(provincialOfficers).values({
         accountId,
-        firstName: invitation.firstName,
-        lastName: invitation.lastName,
-        phoneNumber: invitation.phoneNumber,
-        provinceId: invitation.provinceId,
+        provinceId,
+        ...details,
         isChangePassword: true,
       });
     },
@@ -216,7 +222,12 @@ export const createInvitationService = (database: typeof db) => ({
         if (!account) tx.rollback();
 
         const invitation = claimed as InvitationRow;
-        await ruleFor(invitation.role).createProfile(tx, account.id, invitation);
+        const { firstName, lastName, phoneNumber } = invitation;
+        await ruleFor(invitation.role).createProfile(tx, account.id, invitation, {
+          firstName,
+          lastName,
+          phoneNumber,
+        });
       });
     } catch (error) {
       if (error instanceof TransactionRollbackError) {
