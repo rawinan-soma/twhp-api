@@ -31,10 +31,7 @@ export type InvitationTarget = TargetByRole[InvitedRole];
 type InvitationRow<R extends InvitedRole = InvitedRole> = typeof invitations.$inferSelect &
   TargetByRole[R];
 
-type PersonalDetails = Pick<
-  typeof evaluators.$inferInsert,
-  "firstName" | "lastName" | "phoneNumber"
->;
+type PersonalDetails = { firstName: string; lastName: string; phoneNumber: string };
 
 type RoleRule<R extends InvitedRole> = {
   checkTarget(database: DbHandle, target: TargetByRole[R]): Promise<string | null>;
@@ -56,12 +53,19 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "health region not found";
     },
-    createProfile: async (tx, accountId, { level, region }, details) => {
+    createProfile: async (
+      tx,
+      accountId,
+      { level, region },
+      { firstName, lastName, phoneNumber },
+    ) => {
       await tx.insert(evaluators).values({
         accountId,
         level,
         region,
-        ...details,
+        firstName,
+        lastName,
+        phoneNumber,
         isChangePassword: true,
       });
     },
@@ -75,11 +79,13 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "province not found";
     },
-    createProfile: async (tx, accountId, { provinceId }, details) => {
+    createProfile: async (tx, accountId, { provinceId }, { firstName, lastName, phoneNumber }) => {
       await tx.insert(provincialOfficers).values({
         accountId,
         provinceId,
-        ...details,
+        firstName,
+        lastName,
+        phoneNumber,
         isChangePassword: true,
       });
     },
