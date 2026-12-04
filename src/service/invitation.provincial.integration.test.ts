@@ -77,11 +77,15 @@ const invite = (overrides: Record<string, unknown> = {}, token: string | null = 
     },
   });
 
-const accept = (token: string) =>
+const OFFICER_DETAILS = { firstName: "สมศรี", lastName: "ประจำจังหวัด", phoneNumber: "0833333333" };
+
+const newUsername = () => `${TEST_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
+
+const accept = (token: string, username = newUsername()) =>
   authenticatedRequest(AUTHENTICATION_ROUTE, {
     method: "POST",
     path: "/accept-invitation",
-    body: { token, password: PASSWORD },
+    body: { token, username, password: PASSWORD, ...OFFICER_DETAILS },
   });
 
 const login = (username: string, password = PASSWORD) =>
@@ -101,8 +105,9 @@ const inviteAcceptAndLogIn = async () => {
   const email = newEmail();
   const invited = await invite({ email });
   expect(invited.status).toBe(201);
-  const accepted = await accept(invited.queuedEmails[0]?.data.token as string);
-  const challenge = await login(email);
+  const username = newUsername();
+  const accepted = await accept(invited.queuedEmails[0]?.data.token as string, username);
+  const challenge = await login(username);
   const { challengeId } = challenge.json<{ challengeId: string }>();
   const otpEmail = challenge.queuedEmails.find((job) => job.name === "2fa-otp");
   const verified = await authenticatedRequest(AUTHENTICATION_ROUTE, {
@@ -112,7 +117,7 @@ const inviteAcceptAndLogIn = async () => {
   });
   const session = cookieValue(verified.setCookies, "Authentication");
   if (!session) throw new Error(`no session after OTP: ${verified.status} ${verified.body}`);
-  return { email, accepted, challenge, otpEmail, session };
+  return { email, username, accepted, challenge, otpEmail, session };
 };
 
 const readAnswers = (coverId: number, token: string) =>
@@ -299,7 +304,8 @@ describeDb("Provincial Officer Invitations", () => {
 
   describe("accepting an Invitation", () => {
     it("creates the account and Officer, sets no cookies, and demands OTP at first login", async () => {
-      const { email, accepted, challenge, otpEmail, session } = await inviteAcceptAndLogIn();
+      const { email, username, accepted, challenge, otpEmail, session } =
+        await inviteAcceptAndLogIn();
 
       expect(accepted.status).toBe(200);
       expect(accepted.setCookies).toEqual([]);
@@ -313,16 +319,33 @@ describeDb("Provincial Officer Invitations", () => {
       const whoami = await authenticatedRequest(AUTHENTICATION_ROUTE, { token: session });
       expect(whoami.status).toBe(200);
       expect(whoami.json<{ username: string; role: string; change_pw: boolean }>()).toMatchObject({
-        username: email,
+        username,
         role: "Provincial",
         change_pw: true,
       });
+      const [account] = await db
+        .select({ email: accounts.email, accountId: accounts.id })
+        .from(accounts)
+        .where(eq(accounts.username, username));
+      expect(account?.email).toBe(email);
+      expect(
+        await db
+          .select({
+            firstName: provincialOfficers.firstName,
+            lastName: provincialOfficers.lastName,
+            phoneNumber: provincialOfficers.phoneNumber,
+            provinceId: provincialOfficers.provinceId,
+          })
+          .from(provincialOfficers)
+          .where(eq(provincialOfficers.accountId, account?.accountId ?? -1)),
+      ).toEqual([{ ...OFFICER_DETAILS, provinceId: ownProvince }]);
     });
   });
 
   describe("the accepted Officer", () => {
     let session: string;
     let email: string;
+    let username: string;
     let inProgressCover: number;
     let inReviewCover: number;
     let finishedCover: number;
@@ -347,7 +370,7 @@ describeDb("Provincial Officer Invitations", () => {
       inReviewAnswer = await addVerdictAnswer(inReviewCover, question.id, "still deliberating");
       await addVerdictAnswer(finishedCover, question.id, "settled outcome");
 
-      ({ session, email } = await inviteAcceptAndLogIn());
+      ({ session, email, username } = await inviteAcceptAndLogIn());
     });
 
     it("lists factories of its own province and no other", async () => {
@@ -471,9 +494,9 @@ describeDb("Provincial Officer Invitations", () => {
       const [account] = await db
         .select({ email: accounts.email })
         .from(accounts)
-        .where(eq(accounts.username, email));
+        .where(eq(accounts.username, username));
       expect(account?.email).toBe(email);
-      const stillOldPassword = await login(email);
+      const stillOldPassword = await login(username);
       expect(stillOldPassword.status).toBe(200);
     });
   });

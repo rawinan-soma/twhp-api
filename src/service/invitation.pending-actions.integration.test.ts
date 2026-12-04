@@ -81,7 +81,14 @@ const accept = (token: string) =>
   authenticatedRequest(AUTHENTICATION_ROUTE, {
     method: "POST",
     path: "/accept-invitation",
-    body: { token, password: PASSWORD },
+    body: {
+      token,
+      username: `${TEST_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
+      password: PASSWORD,
+      firstName: "สมหญิง",
+      lastName: "รักงาน",
+      phoneNumber: "0899999999",
+    },
   });
 
 const expectRefused = async (token: string) => {
@@ -302,7 +309,6 @@ describeDb("pending Invitation actions", () => {
       expect(await accountsFor(corrected)).toHaveLength(0);
       expect((await accept(link.token)).status).toBe(200);
       const [account] = await accountsFor(corrected);
-      expect(account?.username).toBe(corrected);
       expect(account?.email).toBe(corrected);
       expect(await accountsFor(mistyped)).toHaveLength(0);
       expect(

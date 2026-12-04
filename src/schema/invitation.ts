@@ -32,10 +32,18 @@ export const CreateInvitationBody = t.Union([EvaluatorInvitationBody, Provincial
 
 export type CreateInvitationDto = Static<typeof CreateInvitationBody>;
 
+// Lowercase only and never rewritten, because login compares usernames exactly. With no `@` a
+// username can never equal an email, so the email conflict check stays correct.
+const USERNAME_PATTERN = "^[a-z0-9._-]{4,32}$";
+
 export const AcceptInvitationBody = t.Object({
   token: t.String(),
+  username: t.String({ pattern: USERNAME_PATTERN }),
   password: t.String({ minLength: 8 }),
+  ...t.Pick(BaseEvaluatorInsert, ["firstName", "lastName", "phoneNumber"]).properties,
 });
+
+export type AcceptInvitationDto = Static<typeof AcceptInvitationBody>;
 
 export const InvitationIdParams = t.Object({
   id: t.Integer({ minimum: 1, maximum: 2_147_483_647 }),

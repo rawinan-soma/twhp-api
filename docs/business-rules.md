@@ -402,7 +402,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 - **Rule:** An Invitation link holds a random 256-bit token, valid for 24 hours and usable once. Only its SHA-256 hash is stored.
 - **Implementation:** `invitation.ts:issueLink`, `INVITATION_TTL_SECONDS`; `Invitations.token_hash`, `expires_at`; `src/worker/email.ts:sendInvitationEmail`.
 - **Inputs/conditions:** a pending `Invitations` row.
-- **Result:** the email names the project and the invited role, shows the username, which is the invited email, states the 24-hour expiry beside the link, and links to `${FRONTEND_URL}/accept-invitation?token=...`.
+- **Result:** the email names the project and the invited role, says the link is for choosing a username and password, states the 24-hour expiry beside the link, and links to `${FRONTEND_URL}/accept-invitation?token=...`.
 - **Edges/failure:** the expiry is computed by the database clock. An expired Invitation stays listed with status `expired` and can be resent. Use deletes the row, so a used token matches nothing.
 - **Failure behavior:** see BR-32.
 - **Risk of change:** High—the token is the only credential for creating the account.
@@ -410,7 +410,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-31 — Resend, correct, and cancel
 
-- **Rule:** Until acceptance, an Admin may resend an Invitation, correct its email, or cancel it. Resend and correction replace the token hash and expiry, so every earlier link stops working. Correction also sends the new link to the corrected address. Cancel deletes the row and leaves nothing behind, so that email can be invited again. Only the email can be corrected; a wrong name, phone, level, region, or province is fixed by cancelling and inviting again.
+- **Rule:** Until acceptance, an Admin may resend an Invitation, correct its email, or cancel it. Resend and correction replace the token hash and expiry, so every earlier link stops working. Correction also sends the new link to the corrected address. Cancel deletes the row and leaves nothing behind, so that email can be invited again. Only the email can be corrected; a wrong level, region, or province is fixed by cancelling and inviting again. The invited person gives their own name and phone number at acceptance (BR-33).
 - **Implementation:** `invitationService.resend`, `correctEmail`, `cancel`; `issueLink(database, id, correctedEmail?)`; `POST /admins/invitations/:id/resend`, `PATCH /admins/invitations/:id/email`, `DELETE /admins/invitations/:id`; `staffService.list` reports each row as `pending` or `expired`.
 - **Inputs/conditions:** an existing pending Invitation; for correction, an email free of accounts and of other pending Invitations. The Invitation's own email does not conflict with itself.
 - **Result:** a fresh 24-hour link, or no row after cancel.
@@ -421,9 +421,9 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-32 — Identical refusal for every unusable token
 
-- **Rule:** `POST /authentication/accept-invitation` answers every refused attempt with the same `400 { "message": "invalid token" }`, whether the token is unknown, expired, used, voided by a resend or correction, or cancelled, or whether the email was claimed by another account after the invite.
-- **Implementation:** `invitationService.acceptInvitation`; any `tx.rollback()` maps to the one 400 response.
-- **Inputs/conditions:** a `{ token, password }` body with no session.
+- **Rule:** `POST /authentication/accept-invitation` answers every refused attempt with the same `400 { "message": "invalid token" }`, whether the token is unknown, expired, used, voided by a resend or correction, or cancelled, or whether the email was claimed by another account after the invite. The one exception is a taken username, which gets `400 { "message": "username already exists" }` only after the token has been verified live (BR-33).
+- **Implementation:** `invitationService.acceptInvitation`; `acceptRefusalOf` maps an `AcceptRefused` throw, or a unique violation on `Accounts_email_key`, to the one 400 response.
+- **Inputs/conditions:** a `{ token, username, password, firstName, lastName, phoneNumber }` body with no session.
 - **Result:** the response does not reveal which case applied.
 - **Edges/failure:** a refusal after the claim rolls back, so the Invitation stays listed and the Admin can cancel it. Of two concurrent accepts, exactly one succeeds and the other gets this 400.
 - **Failure behavior:** the 400 above; a missing field fails schema validation.
@@ -432,12 +432,12 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-33 — Acceptance is the moment the account exists
 
-- **Rule:** No `Accounts`, `Evaluators`, or `ProvincialOfficers` row exists for a pending person. One transaction claims the Invitation, re-checks that the email is free, creates the account with username and email set to the invited email, and creates the role's profile with `isChangePassword=true`.
-- **Implementation:** `invitationService.acceptInvitation`; `roleRules[role].createProfile`.
-- **Inputs/conditions:** a live token; a password of at least 8 characters, hashed with bcrypt cost 12 outside the transaction and only after the token is found live.
+- **Rule:** No `Accounts`, `Evaluators`, or `ProvincialOfficers` row exists for a pending person. The invited person chooses their own username and gives their own first name, last name, and phone number. One transaction claims the Invitation, re-checks that the email is free, refuses a username that any account already holds in any letter case, creates the account with the chosen username and the invited email, and creates the role's profile with the Invitation's role and scope, the submitted name and phone, and `isChangePassword=true`. The person cannot change the email, the role, or the scope.
+- **Implementation:** `invitationService.acceptInvitation`; `roleRules[role].createProfile(tx, accountId, target, details)`; `AcceptInvitationBody` in `src/schema/invitation.ts`.
+- **Inputs/conditions:** a live token; a username matching `^[a-z0-9._-]{4,32}$`; a password of at least 8 characters, hashed with bcrypt cost 12 outside the transaction and only after the token is found live; a first name, last name, and phone number. The username is lowercase only and is never rewritten, because login compares usernames exactly. It cannot contain `@`, so it can never equal an email.
 - **Result:** a pending person cannot log in and no Enrollment can record them. After acceptance the person logs in with OTP from the first login (BR-02), skips the seeded first-login step, and can use password reset. Acceptance sets no cookies.
-- **Edges/failure:** the re-check and the account unique indexes cover a seeded account claiming the email between invite and accept. Seeded accounts and their first-login flow are unchanged.
-- **Failure behavior:** see BR-32.
+- **Edges/failure:** the re-check and the account unique indexes cover a seeded account claiming the email between invite and accept. A taken username returns `400 username already exists` and rolls back, so the Invitation stays pending and the same link can be retried with another username. Of two concurrent accepts of different Invitations with the same username, the unique index `Accounts_username_key` lets one win; the other gets the same `username already exists` and its Invitation stays pending. Seeded accounts and their first-login flow are unchanged.
+- **Failure behavior:** see BR-32; a username, name, phone, or password that fails the body schema is refused before anything is written.
 - **Risk of change:** High—account creation and the OTP guarantee.
 - **Confidence:** **Verified.** See [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md).
 

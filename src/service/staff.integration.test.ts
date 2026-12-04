@@ -78,11 +78,17 @@ const invite = async (email: string) => {
   };
 };
 
-const accept = (token: string) =>
+const ACCEPTED_DETAILS = {
+  firstName: "รับเชิญ",
+  lastName: "ด้วยตนเอง",
+  phoneNumber: "0822222222",
+};
+
+const accept = (token: string, username = `${PREFIX}${crypto.randomUUID().slice(0, 8)}`) =>
   authenticatedRequest(AUTHENTICATION_ROUTE, {
     method: "POST",
     path: "/accept-invitation",
-    body: { token, password: "chosen-by-the-invitee" },
+    body: { token, username, password: "chosen-by-the-invitee", ...ACCEPTED_DETAILS },
   });
 
 const invitationEntry = (entries: StaffEntry[], id: number) =>
@@ -305,7 +311,8 @@ describeDb("GET /admins/staff", () => {
       const { id, token } = await invite(email);
 
       expect(invitationEntry((await listStaff()).entries, id)?.status).toBe("pending");
-      expect((await accept(token)).status).toBe(200);
+      const username = `${PREFIX}chosen`;
+      expect((await accept(token, username)).status).toBe(200);
 
       const { entries } = await listStaff();
       expect(invitationEntry(entries, id)).toBeUndefined();
@@ -313,12 +320,10 @@ describeDb("GET /admins/staff", () => {
         {
           status: "accepted",
           accountId: expect.any(Number),
-          username: email,
+          username,
           role: "Evaluator",
-          firstName: "เชิญ",
-          lastName: "ทางอีเมล",
+          ...ACCEPTED_DETAILS,
           email,
-          phoneNumber: "0811111111",
           level: "DOH",
           region: province.healthRegion,
           provinceId: null,

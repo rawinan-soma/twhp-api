@@ -1,6 +1,6 @@
 # Staff invitations: frontend guide
 
-This guide tells the frontend which pages to build and which endpoints to call for staff invitations. A DOED Admin invites an Evaluator or a Provincial Officer by email. The account exists only after the invited person opens the link and sets a password.
+This guide tells the frontend which pages to build and which endpoints to call for staff invitations. A DOED Admin invites an Evaluator or a Provincial Officer by email. The account exists only after the invited person opens the link, chooses a username and password, and gives their name and phone number.
 
 All paths are under `/twhp/api`. The API uses session cookies, so send every authenticated request with `credentials: "include"`. The full schema is in `docs/api/openapi.json`.
 
@@ -21,11 +21,11 @@ sequenceDiagram
     API-->>FE: 201 { id, message }
     API->>Mail: Send the link
     Mail->>Invitee: /accept-invitation?token=...
-    Invitee->>FE: Open the link and enter a password
+    Invitee->>FE: Open the link and fill in the accept form
     FE->>API: POST /authentication/accept-invitation
     API-->>FE: 200, no cookies are set
     FE->>Invitee: Redirect to the login page
-    Invitee->>FE: Log in with email and password
+    Invitee->>FE: Log in with the chosen username and password
     FE->>API: POST /authentication/login
     API-->>FE: { twoFactorRequired, challengeId, email }
     Invitee->>FE: Enter the emailed OTP
@@ -41,7 +41,7 @@ sequenceDiagram
 | Invite form, as a page or a modal | DOED only | Create an invitation for either role |
 | Correct email dialog | DOED only | Change the email of an unaccepted invitation |
 | Cancel confirmation dialog | DOED only | Confirm before the invitation is deleted |
-| Accept invitation, at `/accept-invitation` | Public | Let the invited person set a password |
+| Accept invitation, at `/accept-invitation` | Public | Let the invited person choose a username and password and give their name and phone number |
 
 The invited person uses the existing login and OTP pages. No new login page is needed.
 
@@ -77,7 +77,7 @@ An accepted account:
 {
   "status": "accepted",
   "accountId": 119,
-  "username": "prov-new@example.go.th",
+  "username": "prov.new",
   "role": "Provincial",
   "firstName": "Prov",
   "lastName": "New",
@@ -164,11 +164,23 @@ Only the email can be corrected. To change a name, phone number, role, level, re
 There is no endpoint that checks a token or returns invitation details. The page cannot know whether a link is valid before the person submits, and it cannot show the person's name or email.
 
 1. Read `token` from the query string. If it is missing, show the invalid-link message and do not show the form.
-2. Show a password field and a confirm-password field. Require at least 8 characters, and require that the two fields match. The API does not receive the confirm field.
+2. Show these fields:
+   - Username. Allow only lowercase letters `a`-`z`, digits, `.`, `_`, and `-`, from 4 to 32 characters (`^[a-z0-9._-]{4,32}$`). Do not lowercase or trim the value for the person: login compares usernames exactly, so the person must type at login what they typed here. A username cannot contain `@`, so it can never be an email.
+   - Password and confirm password. Require at least 8 characters, and require that the two fields match. The API does not receive the confirm field.
+   - First name, last name, and phone number. All are required.
+
+   There is no email field. The account always uses the invited email, and the OTP codes go to it.
 3. Call `POST /authentication/accept-invitation` without a session:
 
    ```json
-   { "token": "<token from the URL>", "password": "chosen-password" }
+   {
+     "token": "<token from the URL>",
+     "username": "somying.r",
+     "password": "chosen-password",
+     "firstName": "สมหญิง",
+     "lastName": "รักงาน",
+     "phoneNumber": "0899999999"
+   }
    ```
 
 4. Handle the response:
@@ -177,15 +189,16 @@ There is no endpoint that checks a token or returns invitation details. The page
 |---|---|---|
 | 200 | `{ "message": "invitation accepted" }` | Show success and redirect to the login page. The response sets no cookies, so the person is not logged in. |
 | 400 | `{ "message": "invalid token" }` | Show one message: the link is invalid or expired, so ask the Admin for a new one. |
-| 400 | A validation body, as described in [Errors](#errors) | Show the password rule. The link is still usable. |
+| 400 | `{ "message": "username already exists" }` | Ask the person to choose another username. Keep the other fields filled in. The link is still usable. |
+| 400 | A validation body, as described in [Errors](#errors) | Show the username and password rules. The link is still usable. |
 
 The API returns the same `invalid token` response for an unknown, expired, used, cancelled, or replaced link. The frontend cannot tell these cases apart, and it must not try.
 
 ## Invited person: first login
 
-The username is the invited email in lowercase. Tell the person this on the success screen.
+The person logs in with the username they chose. Show it on the success screen.
 
-1. Call `POST /authentication/login` with `{ "username": "<email>", "password": "<password>" }`.
+1. Call `POST /authentication/login` with `{ "username": "<chosen username>", "password": "<password>" }`.
 2. An invited account always needs OTP, including at its first login. The response is `{ "twoFactorRequired": true, "challengeId": "...", "email": "<masked email>" }`.
 3. Call `POST /authentication/login/verify-otp` with `{ "challengeId": "...", "code": "<OTP>" }`. Success sets the session cookies.
 
