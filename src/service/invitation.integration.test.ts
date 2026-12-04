@@ -57,9 +57,6 @@ const invite = (overrides: Record<string, unknown> = {}, token: string | null = 
     body: {
       role: "Evaluator",
       email: newEmail(),
-      firstName: "สมชาย",
-      lastName: "ใจดี",
-      phoneNumber: "0812345678",
       level: "ODPC",
       region,
       ...overrides,
@@ -268,6 +265,19 @@ describeDb("Evaluator Invitations", () => {
 
       expect(response.status).toBe(400);
       expect(response.json<{ message: string }>().message).toBe("health region not found");
+      expect(await db.select().from(invitations).where(eq(invitations.email, email))).toEqual([]);
+    });
+
+    it.each([
+      ["firstName", { firstName: "สมชาย" }],
+      ["lastName", { lastName: "ใจดี" }],
+      ["phoneNumber", { phoneNumber: "0812345678" }],
+    ])("refuses a body that still sends %s, and stores nothing", async (_field, stale) => {
+      const email = newEmail();
+      const response = await invite({ email, ...stale });
+
+      expect(response.status).toBe(422);
+      expect(response.queuedEmails).toEqual([]);
       expect(await db.select().from(invitations).where(eq(invitations.email, email))).toEqual([]);
     });
 

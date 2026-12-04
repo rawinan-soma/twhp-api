@@ -2,16 +2,19 @@ import { type Static, t } from "elysia";
 import { BaseEvaluatorInsert, BaseProvincialOfficerInsert } from ".";
 
 // Elysia strips undeclared keys before validating, so `additionalProperties: false` cannot refuse
-// another role's field. Declaring the field as absent can.
+// another role's field or the personal details the invited person now gives. Declaring the field
+// as absent can.
 const absent = t.Optional(t.Never());
+
+const personalDetailsAbsent = { firstName: absent, lastName: absent, phoneNumber: absent };
 
 const EvaluatorInvitationBody = t.Object(
   {
     role: t.Literal("Evaluator"),
     email: t.String({ format: "email" }),
-    ...t.Pick(BaseEvaluatorInsert, ["firstName", "lastName", "phoneNumber", "level", "region"])
-      .properties,
+    ...t.Pick(BaseEvaluatorInsert, ["level", "region"]).properties,
     provinceId: absent,
+    ...personalDetailsAbsent,
   },
   { additionalProperties: false },
 );
@@ -20,10 +23,10 @@ const ProvincialInvitationBody = t.Object(
   {
     role: t.Literal("Provincial"),
     email: t.String({ format: "email" }),
-    ...t.Pick(BaseProvincialOfficerInsert, ["firstName", "lastName", "phoneNumber", "provinceId"])
-      .properties,
+    ...t.Pick(BaseProvincialOfficerInsert, ["provinceId"]).properties,
     level: absent,
     region: absent,
+    ...personalDetailsAbsent,
   },
   { additionalProperties: false },
 );

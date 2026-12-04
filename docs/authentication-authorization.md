@@ -192,7 +192,7 @@ Evaluator and Provincial first-login routes are protected by their normal role g
 
 ## Invitations
 
-An Admin adds an Evaluator or a Provincial Officer with `POST /admins/invitations`. Both bodies carry `role`, `email`, `firstName`, `lastName`, and `phoneNumber`. An Evaluator also needs `level` and `region`, and a Provincial Officer also needs `provinceId`. No account exists until the person accepts, so a pending person cannot log in and no enrollment can record them. The reasoning is in [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md).
+An Admin adds an Evaluator or a Provincial Officer with `POST /admins/invitations`. Both bodies carry `role` and `email`. An Evaluator also needs `level` and `region`, and a Provincial Officer also needs `provinceId`. A body that sends `firstName`, `lastName`, or `phoneNumber` fails schema validation; the invited person gives those at acceptance. No account exists until the person accepts, so a pending person cannot log in and no enrollment can record them. The reasoning is in [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md).
 
 The route returns 400 when the lowercased email belongs to an account's `email` or `username` (`email already exists`), belongs to another pending Invitation (`email already invited`), names a health region with no province (`health region not found`), or names a province that does not exist (`province not found`). A missing or invalid `level`, or a field that belongs to the other role, fails schema validation.
 

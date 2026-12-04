@@ -48,9 +48,6 @@ const invite = async (email = newEmail()) => {
     body: {
       role: "Evaluator",
       email,
-      firstName: "สมชาย",
-      lastName: "ใจดี",
-      phoneNumber: "0812345678",
       level: "ODPC",
       region,
     },
@@ -394,8 +391,8 @@ describeDb("pending Invitation actions", () => {
         await rival.query("BEGIN");
         await rival.query(
           `INSERT INTO "Invitations"
-             (email, role, first_name, last_name, phone_number, level, region, token_hash, expires_at)
-           VALUES ($1, 'Evaluator', 'a', 'b', 'c', 'ODPC', $2, $3, now())`,
+             (email, role, level, region, token_hash, expires_at)
+           VALUES ($1, 'Evaluator', 'ODPC', $2, $3, now())`,
           [contested, region, crypto.randomUUID()],
         );
 

@@ -64,9 +64,6 @@ const invite = async (email: string) => {
     body: {
       role: "Evaluator",
       email,
-      firstName: "เชิญ",
-      lastName: "ทางอีเมล",
-      phoneNumber: "0811111111",
       level: "DOH",
       region: province.healthRegion,
     },
@@ -145,9 +142,6 @@ const insertEvaluatorInvitation = (id: number, expiresAt: Date) =>
     id,
     email: emailOf(`invitation-${id}`),
     role: "Evaluator",
-    firstName: "รอตอบรับ",
-    lastName: `${id}`,
-    phoneNumber: "0844444444",
     level: "ODPC",
     region: province.healthRegion,
     tokenHash: `${TOKEN_HASH}-${id}`,
@@ -159,9 +153,6 @@ const insertProvincialInvitation = (id: number, expiresAt: Date) =>
     id,
     email: emailOf(`invitation-${id}`),
     role: "Provincial",
-    firstName: "รอตอบรับ",
-    lastName: `${id}`,
-    phoneNumber: "0855555555",
     provinceId: province.provinceId,
     tokenHash: `${TOKEN_HASH}-${id}`,
     expiresAt,
@@ -275,17 +266,14 @@ describeDb("GET /admins/staff", () => {
       });
     });
 
-    it("shows a whole Invitation of each role", async () => {
+    it("shows each role's Invitation with no name or phone keys", async () => {
       const { entries } = await listStaff();
 
       expect(invitationEntry(entries, INVITATION.eval)).toEqual({
         status: "pending",
         invitationId: INVITATION.eval,
         role: "Evaluator",
-        firstName: "รอตอบรับ",
-        lastName: `${INVITATION.eval}`,
         email: emailOf(`invitation-${INVITATION.eval}`),
-        phoneNumber: "0844444444",
         level: "ODPC",
         region: province.healthRegion,
         provinceId: null,
@@ -295,10 +283,7 @@ describeDb("GET /admins/staff", () => {
         status: "pending",
         invitationId: INVITATION.prov,
         role: "Provincial",
-        firstName: "รอตอบรับ",
-        lastName: `${INVITATION.prov}`,
         email: emailOf(`invitation-${INVITATION.prov}`),
-        phoneNumber: "0855555555",
         level: null,
         region: null,
         provinceId: province.provinceId,
@@ -354,6 +339,11 @@ describeDb("GET /admins/staff", () => {
 
       expect(invitationEntry(entries, INVITATION.evalExpired)?.status).toBe("expired");
       expect(invitationEntry(entries, INVITATION.provExpired)?.status).toBe("expired");
+      for (const id of [INVITATION.evalExpired, INVITATION.provExpired]) {
+        for (const key of ["firstName", "lastName", "phoneNumber"]) {
+          expect(invitationEntry(entries, id)).not.toHaveProperty(key);
+        }
+      }
     });
   });
 

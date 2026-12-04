@@ -284,9 +284,6 @@ export const invitations = pgTable(
     id: serial().primaryKey().notNull(),
     email: text().notNull().unique("Invitations_email_key"),
     role: roles().notNull(),
-    firstName: text("first_name").notNull(),
-    lastName: text("last_name").notNull(),
-    phoneNumber: text("phone_number").notNull(),
     level: evaluatorLevels(),
     region: integer(),
     provinceId: integer("province_id").references(() => provinces.provinceId, {

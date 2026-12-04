@@ -388,7 +388,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-29 — Who may invite, and what an Invitation must name
 
-- **Rule:** Only DOED (the Admin) may create or manage an Invitation or read the staff list. An Evaluator Invitation needs `level` and `region`. A Provincial Officer Invitation needs `provinceId`. Both need `email`, `firstName`, `lastName`, and `phoneNumber`. The email is trimmed and lowercased before every check and write.
+- **Rule:** Only DOED (the Admin) may create or manage an Invitation or read the staff list. An Evaluator Invitation needs `level` and `region`. A Provincial Officer Invitation needs `provinceId`. Both need `email`. A body of either role that sends `firstName`, `lastName`, or `phoneNumber` fails schema validation, because the invited person gives those at acceptance (BR-33). The email is trimmed and lowercased before every check and write.
 - **Implementation:** `adminGuard` on `src/routes/admins/invitations/index.ts` and `src/routes/admins/staff/index.ts`; `CreateInvitationBody`; `invitation.ts:normalizeEmail`, `findEmailConflict`, `roleRules`; `Invitations_role_target` CHECK.
 - **Inputs/conditions:** Admin session, role-shaped body, an email free of accounts and of other pending Invitations, an existing health region or province.
 - **Result:** one `Invitations` row and one queued `invitation` email. `POST /admins/invitations` returns 201 `{ id, message }`.
