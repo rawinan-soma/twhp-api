@@ -6,7 +6,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 
 ## Current status
 
-- **56 test files and 777 declared test cases** were found (recounted from source on 2026-12-02, #82).
+- **56 test files and 781 declared test cases** were found (recounted from source on 2026-12-04, #87).
 - **21 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
@@ -53,7 +53,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/verdictEmail.test.ts` | 8 | Verdict-email cc selection and finished-job payload, including the consecutive-years count |
 | `src/utils.fiscal-year.test.ts` | 28 | Bangkok Sep 30/Oct 1 boundaries, leap years, host-timezone independence, single clock read (1 skipped unless the host is in Bangkok time) |
 
-### PostgreSQL integration tests (35 files, 510 declared)
+### PostgreSQL integration tests (35 files, 514 declared)
 
 | File | Declared | Scope |
 |---|---:|---|
