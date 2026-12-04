@@ -95,7 +95,7 @@ Show these actions for each status:
 | `status` | Meaning | Resend | Correct email | Cancel |
 |---|---|---|---|---|
 | `pending` | The link is live | Yes | Yes | Yes |
-| `expired` | The link is older than 10 minutes | Yes | Yes | Yes |
+| `expired` | The link is older than 24 hours | Yes | Yes | Yes |
 | `accepted` | The account exists | No | No | No |
 
 Use `invitationId` in every action URL. An accepted entry has no `invitationId`.
@@ -149,7 +149,7 @@ The API stores the email in lowercase, so the list can differ in letter case fro
 
 | When | Request | Success | Effect |
 |---|---|---|---|
-| The person lost the email or the link expired | `POST /admins/invitations/:id/resend` | 200 `{ "message": "invitation resent" }` | Sends a new link with a new 10 minutes. The old link stops working. |
+| The person lost the email or the link expired | `POST /admins/invitations/:id/resend` | 200 `{ "message": "invitation resent" }` | Sends a new link that is valid for 24 hours. The old link stops working. |
 | The email address is wrong | `PATCH /admins/invitations/:id/email` with `{ "email": "new@example.go.th" }` | 200 `{ "message": "invitation email corrected" }` | Sends a new link to the new address. The old link stops working. |
 | The Admin no longer wants to invite the person | `DELETE /admins/invitations/:id` | 200 `{ "message": "invitation cancelled" }` | Deletes the invitation and voids its link. The email can be invited again. |
 

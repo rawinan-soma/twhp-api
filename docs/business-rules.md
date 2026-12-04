@@ -397,12 +397,12 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 - **Risk of change:** High—this is the only way to grant a reviewer account.
 - **Confidence:** **Verified.** See [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md).
 
-### BR-30 — Ten-minute single-use link
+### BR-30 — 24-hour single-use link
 
-- **Rule:** An Invitation link holds a random 256-bit token, valid for 10 minutes and usable once. Only its SHA-256 hash is stored.
+- **Rule:** An Invitation link holds a random 256-bit token, valid for 24 hours and usable once. Only its SHA-256 hash is stored.
 - **Implementation:** `invitation.ts:issueLink`, `INVITATION_TTL_SECONDS`; `Invitations.token_hash`, `expires_at`; `src/worker/email.ts:sendInvitationEmail`.
 - **Inputs/conditions:** a pending `Invitations` row.
-- **Result:** the email names the project and the invited role, shows the username, which is the invited email, states the 10-minute expiry beside the link, and links to `${FRONTEND_URL}/accept-invitation?token=...`.
+- **Result:** the email names the project and the invited role, shows the username, which is the invited email, states the 24-hour expiry beside the link, and links to `${FRONTEND_URL}/accept-invitation?token=...`.
 - **Edges/failure:** the expiry is computed by the database clock. An expired Invitation stays listed with status `expired` and can be resent. Use deletes the row, so a used token matches nothing.
 - **Failure behavior:** see BR-32.
 - **Risk of change:** High—the token is the only credential for creating the account.
@@ -413,7 +413,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 - **Rule:** Until acceptance, an Admin may resend an Invitation, correct its email, or cancel it. Resend and correction replace the token hash and expiry, so every earlier link stops working. Correction also sends the new link to the corrected address. Cancel deletes the row and leaves nothing behind, so that email can be invited again. Only the email can be corrected; a wrong name, phone, level, region, or province is fixed by cancelling and inviting again.
 - **Implementation:** `invitationService.resend`, `correctEmail`, `cancel`; `issueLink(database, id, correctedEmail?)`; `POST /admins/invitations/:id/resend`, `PATCH /admins/invitations/:id/email`, `DELETE /admins/invitations/:id`; `staffService.list` reports each row as `pending` or `expired`.
 - **Inputs/conditions:** an existing pending Invitation; for correction, an email free of accounts and of other pending Invitations. The Invitation's own email does not conflict with itself.
-- **Result:** a fresh 10-minute link, or no row after cancel.
+- **Result:** a fresh 24-hour link, or no row after cancel.
 - **Edges/failure:** an accepted Invitation has no row, so it is treated as missing. A concurrent correction to the same address loses on the unique email index and gets `email already invited`.
 - **Failure behavior:** missing Invitation 404 `invitation not found`; correction conflicts 400 `email already exists` or `email already invited`.
 - **Risk of change:** High—a stale link that keeps working would let a stranger claim the account.

@@ -16,7 +16,7 @@ import { emailQueue } from "../queue/email";
 import type { CreateInvitationDto } from "../schema/invitation";
 import { pgErrorOf } from "./pgError";
 
-export const INVITATION_TTL_SECONDS = 600;
+export const INVITATION_TTL_SECONDS = 24 * 60 * 60;
 
 type DbHandle = Pick<typeof db, "select" | "insert" | "update">;
 type EvaluatorLevel = (typeof evaluatorLevels.enumValues)[number];
