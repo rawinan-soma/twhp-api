@@ -171,7 +171,7 @@ describeDb("Evaluator Invitations", () => {
   });
 
   describe("creating an Invitation", () => {
-    it("queues an email with the username and single-use token, and leaves no account", async () => {
+    it("queues an email with only the address, role and single-use token, and leaves no account", async () => {
       const email = newEmail();
       const response = await invite({ email, region });
 
@@ -180,6 +180,7 @@ describeDb("Evaluator Invitations", () => {
       expect(response.queuedEmails).toHaveLength(1);
       const [job] = response.queuedEmails;
       expect(job?.name).toBe("invitation");
+      expect(Object.keys(job?.data ?? {}).sort()).toEqual(["email", "role", "token"]);
       expect(job?.data.email).toBe(email);
       expect(job?.data.role).toBe("Evaluator");
       expect(job?.data.token).toMatch(/^[0-9a-f]{64}$/);
@@ -515,6 +516,43 @@ describeDb("Evaluator Invitations", () => {
 
       expect(refused.status).toBe(400);
       expect(refused.body).toBe('{"message":"invalid token"}');
+    });
+
+    it("maps losing the username on the unique index to the same refusal and keeps the link", async () => {
+      const email = newEmail();
+      const token = await inviteForToken(email);
+      const username = newUsername();
+      const rival = await pool.connect();
+      try {
+        await rival.query("BEGIN");
+        await rival.query(
+          `INSERT INTO "Accounts" (username, email, password, role) VALUES ($1, $2, 'hashed', 'Factory')`,
+          [username, newEmail()],
+        );
+
+        // The rival row is uncommitted, so the accept's username check cannot see it and its
+        // INSERT waits on Accounts_username_key until the rival commits.
+        const pending = accept(token, { username });
+        let waiting = false;
+        for (let attempt = 0; attempt < 100 && !waiting; attempt += 1) {
+          const { rows } = await pool.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM pg_stat_activity
+              WHERE wait_event_type = 'Lock' AND query ILIKE 'insert into "Accounts"%'`,
+          );
+          waiting = (rows[0]?.n ?? 0) > 0;
+          if (!waiting) await Bun.sleep(100);
+        }
+        expect(waiting).toBe(true);
+        await rival.query("COMMIT");
+
+        const refused = await pending;
+        expect(refused.status).toBe(400);
+        expect(refused.json<{ message: string }>()).toEqual({ message: "username already exists" });
+        expect(await pendingInvitation(email)).toHaveLength(1);
+      } finally {
+        await rival.query("ROLLBACK").catch(() => {});
+        rival.release();
+      }
     });
 
     it("leaves exactly one account when two Invitations race for one username", async () => {

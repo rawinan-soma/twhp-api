@@ -6,7 +6,7 @@ For environment setup and service ports, see [Development](./development.md). Fo
 
 ## Current status
 
-- **56 test files and 788 declared test cases** were found (recounted from source on 2026-12-04, #88).
+- **56 test files and 789 declared test cases** were found (recounted from source on 2026-12-04, #88).
 - **21 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
@@ -25,16 +25,16 @@ Do not summarize the repository as having "no tests," and do not describe the fu
 
 ## Test inventory
 
-The isolated table gives the number of tests each file **ran** on 2026-11-11 when run alone; the `evaluation-period.routes.test.ts` row was recounted on 2026-12-02 (#78), and the `src/routes/authentication/index.test.ts` row on 2026-12-04 (#88). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once. It was recounted on 2026-12-02 (#82).
+The isolated table gives the number of tests each file **ran** when run alone, rerun for every row on 2026-12-04 (#88, Linux, Bun 1.3.6). The integration table gives **declared** `it(...)`/`test(...)` calls counted in source; a `.each` table counts once. It was recounted on 2026-12-02 (#82).
 
-### Isolated tests (21 files, 466 executed)
+### Isolated tests (21 files, 494 executed)
 
 | File | Ran | Scope |
 |---|---:|---|
 | `src/config.test.ts` | 8 | Import-time configuration validation, including development OTP bypass variables |
 | `src/middleware/guards.test.ts` | 62 | Every autoloaded route against an access table, for anonymous and each role; runs `src/test/route-access-matrix.ts` in a child process with unreachable backing services. |
 | `src/queue/schedule.test.ts` | 1 | The validation-reminder cron pattern and time zone fire on weekdays at 08:30 Bangkok |
-| `src/routes/admins/factories/index.test.ts` | 3 (table-driven) | `PATCH /admins/factories/validate/:id` answers 401/403 before it judges the body; DOED gets 400 for a refused body (#71) |
+| `src/routes/admins/factories/index.test.ts` | 20 | `PATCH /admins/factories/validate/:id` answers 401/403 before it judges the body; DOED gets 400 for a refused body (#71) |
 | `src/routes/enrolls-openapi.test.ts` | 6 | OpenAPI documents the three Enrollment evaluator ids as nullable on the six staff Enrollment reads (#82) |
 | `src/routes/authentication/index.test.ts` | 33 | In-process Elysia login, OTP, bypass, error, request-validation, and accept-invitation body behavior with mocked authentication, invitation and JWT modules |
 | `src/schema/fiscal-year.test.ts` | 14 | `FiscalYearQuery` acceptance, rejection, and composition with pagination |
@@ -53,7 +53,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/verdictEmail.test.ts` | 8 | Verdict-email cc selection and finished-job payload, including the consecutive-years count |
 | `src/utils.fiscal-year.test.ts` | 28 | Bangkok Sep 30/Oct 1 boundaries, leap years, host-timezone independence, single clock read (1 skipped unless the host is in Bangkok time) |
 
-### PostgreSQL integration tests (35 files, 519 declared)
+### PostgreSQL integration tests (35 files, 520 declared)
 
 | File | Declared | Scope |
 |---|---:|---|
@@ -83,7 +83,7 @@ The isolated table gives the number of tests each file **ran** on 2026-11-11 whe
 | `src/service/factory-province-detail.integration.test.ts` | 4 | Provincial Officer factory detail: in-province read and identical 404 otherwise |
 | `src/service/factory-region-province-filter.evaluator.integration.test.ts` | 13 | Evaluator factory list filtered by province within the region |
 | `src/service/fiscal-year-addressing.integration.test.ts` | 19 | Query and role scoping for an addressed fiscal year |
-| `src/service/invitation.integration.test.ts` | 24 | Creating and accepting an Evaluator Invitation, the chosen username and its refusals, route access (ADR-0015) |
+| `src/service/invitation.integration.test.ts` | 25 | Creating and accepting an Evaluator Invitation, the chosen username and its refusals, route access (ADR-0015) |
 | `src/service/invitation.pending-actions.integration.test.ts` | 26 | Link lifetime, resend, email correction, and cancel of a pending Invitation |
 | `src/service/invitation.provincial.integration.test.ts` | 14 | Provincial Officer Invitations and the accepted Officer |
 | `src/service/pagination-contract.integration.test.ts` | 6 | Cross-endpoint envelope and `meta` consistency for the nine staff lists |
