@@ -137,6 +137,7 @@ Nothing here is safe to treat as fixed on the strength of a document date. Re-ve
 - **Engineering impact:** Security policy is fragmented across DTOs and Redis/database flows, increasing bypass and regression risk.
 - **Operational / business impact:** Credential stuffing and account enumeration are easier; password recovery may not eject an attacker with a refresh token; failed OTP delivery can leave a throttled live challenge.
 - **Update 2026-11-11:** `POST /authentication/accept-invitation` requires a password of at least 8 characters and is refused uniformly with `400 invalid token`. Every other credential route keeps the behavior above.
+- **Update 2026-12-04:** acceptance also validates the chosen username against `^[a-z0-9._-]{4,32}$` and requires a first name, last name, and phone number (#88). A taken username gets `400 username already exists`, sent only after the token is verified live, so it reveals nothing to someone without a live link.
 - **Remediation:** Reject blank/weak passwords through one bounded policy, add trusted account-plus-network throttling, make reset responses uniform if enumeration matters, revoke/rotate sessions according to an explicit multi-device and first-login policy, and make OTP challenge issuance/verification atomic or enforce the active challenge ID. Test all credential-change routes and the pre-OTP first-login refresh lifecycle.
 - **Required before handover:** Yes
 - **Confidence:** High

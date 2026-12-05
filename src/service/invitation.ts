@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import * as bcrypt from "bcrypt";
-import { and, eq, gt, ne, or, sql, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, gt, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { status } from "elysia";
 import { db } from "../drizzle";
@@ -13,10 +13,10 @@ import {
   provincialOfficers,
 } from "../drizzle/schema";
 import { emailQueue } from "../queue/email";
-import type { CreateInvitationDto } from "../schema/invitation";
+import type { AcceptInvitationDto, CreateInvitationDto } from "../schema/invitation";
 import { pgErrorOf } from "./pgError";
 
-export const INVITATION_TTL_SECONDS = 600;
+export const INVITATION_TTL_SECONDS = 24 * 60 * 60;
 
 type DbHandle = Pick<typeof db, "select" | "insert" | "update">;
 type EvaluatorLevel = (typeof evaluatorLevels.enumValues)[number];
@@ -31,9 +31,16 @@ export type InvitationTarget = TargetByRole[InvitedRole];
 type InvitationRow<R extends InvitedRole = InvitedRole> = typeof invitations.$inferSelect &
   TargetByRole[R];
 
+type PersonalDetails = { firstName: string; lastName: string; phoneNumber: string };
+
 type RoleRule<R extends InvitedRole> = {
   checkTarget(database: DbHandle, target: TargetByRole[R]): Promise<string | null>;
-  createProfile(tx: DbHandle, accountId: number, invitation: InvitationRow<R>): Promise<void>;
+  createProfile(
+    tx: DbHandle,
+    accountId: number,
+    target: TargetByRole[R],
+    details: PersonalDetails,
+  ): Promise<void>;
 };
 
 const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
@@ -46,14 +53,19 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "health region not found";
     },
-    createProfile: async (tx, accountId, invitation) => {
+    createProfile: async (
+      tx,
+      accountId,
+      { level, region },
+      { firstName, lastName, phoneNumber },
+    ) => {
       await tx.insert(evaluators).values({
         accountId,
-        level: invitation.level,
-        firstName: invitation.firstName,
-        lastName: invitation.lastName,
-        region: invitation.region,
-        phoneNumber: invitation.phoneNumber,
+        level,
+        region,
+        firstName,
+        lastName,
+        phoneNumber,
         isChangePassword: true,
       });
     },
@@ -67,13 +79,13 @@ const roleRules: { [R in InvitedRole]: RoleRule<R> } = {
         .limit(1);
       return province ? null : "province not found";
     },
-    createProfile: async (tx, accountId, invitation) => {
+    createProfile: async (tx, accountId, { provinceId }, { firstName, lastName, phoneNumber }) => {
       await tx.insert(provincialOfficers).values({
         accountId,
-        firstName: invitation.firstName,
-        lastName: invitation.lastName,
-        phoneNumber: invitation.phoneNumber,
-        provinceId: invitation.provinceId,
+        provinceId,
+        firstName,
+        lastName,
+        phoneNumber,
         isChangePassword: true,
       });
     },
@@ -152,9 +164,26 @@ export const issueLink = async (
 
 const invitationNotFound = () => status(404, { message: "invitation not found" });
 
-const isInvitedEmailTaken = (error: unknown) => {
+const uniqueViolationOn = (error: unknown, constraint: string) => {
   const cause = pgErrorOf(error);
-  return cause?.code === "23505" && cause.constraint === "Invitations_email_key";
+  return cause?.code === "23505" && cause.constraint === constraint;
+};
+
+const isInvitedEmailTaken = (error: unknown) => uniqueViolationOn(error, "Invitations_email_key");
+
+type AcceptRefusal = "invalid token" | "username already exists";
+
+class AcceptRefused extends Error {
+  constructor(readonly refusal: AcceptRefusal) {
+    super(refusal);
+  }
+}
+
+const acceptRefusalOf = (error: unknown): AcceptRefusal | null => {
+  if (error instanceof AcceptRefused) return error.refusal;
+  if (uniqueViolationOn(error, "Accounts_username_key")) return "username already exists";
+  if (uniqueViolationOn(error, "Accounts_email_key")) return "invalid token";
+  return null;
 };
 
 export const createInvitationService = (database: typeof db) => ({
@@ -179,7 +208,14 @@ export const createInvitationService = (database: typeof db) => ({
     return status(201, { id: invitation.id, message: "invitation sent" });
   },
 
-  acceptInvitation: async (token: string, password: string) => {
+  acceptInvitation: async ({
+    token,
+    username,
+    password,
+    firstName,
+    lastName,
+    phoneNumber,
+  }: AcceptInvitationDto) => {
     const tokenHash = hashToken(token);
     const isLive = and(eq(invitations.tokenHash, tokenHash), gt(invitations.expiresAt, sql`now()`));
 
@@ -199,29 +235,34 @@ export const createInvitationService = (database: typeof db) => ({
         // The DELETE is the claim: concurrent accepts serialize on the row lock and the loser
         // gets no row.
         const [claimed] = await tx.delete(invitations).where(isLive).returning();
-        if (!claimed) tx.rollback();
+        if (!claimed) throw new AcceptRefused("invalid token");
 
-        if (await findEmailConflict(tx, claimed.email)) tx.rollback();
+        if (await findEmailConflict(tx, claimed.email)) throw new AcceptRefused("invalid token");
 
+        const [usernameTaken] = await tx
+          .select({ id: accounts.id })
+          .from(accounts)
+          .where(equalsIgnoringCase(accounts.username, username))
+          .limit(1);
+        if (usernameTaken) throw new AcceptRefused("username already exists");
+
+        // A concurrent accept can still win the same username or email; the unique indexes
+        // decide, and acceptRefusalOf maps the violation.
         const [account] = await tx
           .insert(accounts)
-          .values({
-            username: claimed.email,
-            email: claimed.email,
-            password: hashedPassword,
-            role: claimed.role,
-          })
-          .onConflictDoNothing()
+          .values({ username, email: claimed.email, password: hashedPassword, role: claimed.role })
           .returning({ id: accounts.id });
-        if (!account) tx.rollback();
 
         const invitation = claimed as InvitationRow;
-        await ruleFor(invitation.role).createProfile(tx, account.id, invitation);
+        await ruleFor(invitation.role).createProfile(tx, account.id, invitation, {
+          firstName,
+          lastName,
+          phoneNumber,
+        });
       });
     } catch (error) {
-      if (error instanceof TransactionRollbackError) {
-        return status(400, { message: "invalid token" });
-      }
+      const refusal = acceptRefusalOf(error);
+      if (refusal) return status(400, { message: refusal });
       throw error;
     }
 

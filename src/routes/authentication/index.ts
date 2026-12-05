@@ -254,20 +254,19 @@ const publicAuthenticationController = new Elysia()
       },
     },
   )
-  .post(
-    "/accept-invitation",
-    async ({ body: { token, password } }) => {
-      return await invitationService.acceptInvitation(token, password);
+  .post("/accept-invitation", async ({ body }) => await invitationService.acceptInvitation(body), {
+    detail: {
+      description:
+        "ตอบรับคำเชิญ ตั้งชื่อผู้ใช้ รหัสผ่าน ชื่อ นามสกุล และเบอร์โทรศัพท์ ไม่มีการเข้าสู่ระบบให้อัตโนมัติ ตอบ 400 invalid token เมื่อลิงก์ใช้ไม่ได้ และ 400 username already exists เมื่อชื่อผู้ใช้ซ้ำกับบัญชีอื่นโดยไม่สนตัวพิมพ์ ซึ่งลิงก์ยังใช้ซ้ำได้",
     },
-    {
-      detail: { description: "ตอบรับคำเชิญและตั้งรหัสผ่าน ไม่มีการเข้าสู่ระบบให้อัตโนมัติ" },
-      body: AcceptInvitationBody,
-      response: {
-        200: t.Object({ message: t.String({ default: "invitation accepted" }) }),
-        400: t.Object({ message: t.String({ default: "invalid token" }) }),
-      },
+    body: AcceptInvitationBody,
+    response: {
+      200: t.Object({ message: t.String({ default: "invitation accepted" }) }),
+      400: t.Object({
+        message: t.Union([t.Literal("invalid token"), t.Literal("username already exists")]),
+      }),
     },
-  );
+  });
 
 export default (app: App) =>
   app

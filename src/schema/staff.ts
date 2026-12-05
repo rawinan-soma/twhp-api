@@ -3,7 +3,6 @@ import { BaseAccountSelect, BaseEvaluatorSelect, BaseProvinceSelect } from ".";
 
 const StaffCommon = t.Composite([
   t.Object({ role: t.Union([t.Literal("Evaluator"), t.Literal("Provincial")]) }),
-  t.Pick(BaseEvaluatorSelect, ["firstName", "lastName", "phoneNumber"]),
   t.Pick(BaseAccountSelect, ["email"]),
   t.Object({
     level: t.Nullable(BaseEvaluatorSelect.properties.level),
@@ -15,6 +14,7 @@ const StaffCommon = t.Composite([
 
 const AcceptedStaffEntry = t.Composite([
   StaffCommon,
+  t.Pick(BaseEvaluatorSelect, ["firstName", "lastName", "phoneNumber"]),
   t.Object({ status: t.Literal("accepted"), accountId: t.Number(), username: t.String() }),
 ]);
 

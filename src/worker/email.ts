@@ -152,16 +152,15 @@ const sendInvitationEmail = async (data: { email: string; role: InvitedRole; tok
       from: `Total Worker health support <${env.SMTP_USER}>`,
       to: data.email,
       subject: `คำเชิญเข้าใช้งาน เว็บไซต์ ${PROJECT_NAME}`,
-      text: `ท่านได้รับเชิญให้เข้าใช้งานเว็บไซต์${PROJECT_NAME} ในบทบาท${roleLabel}\n\nชื่อผู้ใช้ของท่าน: ${data.email}\n\nลิงก์นี้จะหมดอายุใน 10 นาที และใช้ได้ครั้งเดียว\nคลิกลิงก์เพื่อตั้งรหัสผ่านและตอบรับคำเชิญ: ${acceptLink}\n\nหากลิงก์หมดอายุ กรุณาติดต่อผู้ดูแลระบบเพื่อขอลิงก์ใหม่`,
+      text: `ท่านได้รับเชิญให้เข้าใช้งานเว็บไซต์${PROJECT_NAME} ในบทบาท${roleLabel}\n\nลิงก์นี้จะหมดอายุใน 24 ชั่วโมง และใช้ได้ครั้งเดียว\nคลิกลิงก์เพื่อตั้งชื่อผู้ใช้และรหัสผ่าน กรอกข้อมูลของท่าน และตอบรับคำเชิญ: ${acceptLink}\n\nหากลิงก์หมดอายุ กรุณาติดต่อผู้ดูแลระบบเพื่อขอลิงก์ใหม่`,
       html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px;">
                <h2 style="color: #2E8B57; font-size: 24px;">คำเชิญเข้าใช้งานระบบ</h2>
                <p>สวัสดีค่ะ</p>
-               <p>ท่านได้รับเชิญให้เข้าใช้งานเว็บไซต์<strong>${PROJECT_NAME}</strong> ในบทบาท<strong>${roleLabel}</strong> โปรดตั้งรหัสผ่านเพื่อตอบรับคำเชิญ</p>
-               <p>ชื่อผู้ใช้ของท่าน: <strong>${data.email}</strong></p>
-               <p style="font-size: 16px; font-weight: bold; color: #B3261E; text-align: center;">ลิงก์นี้จะหมดอายุใน 10 นาที และใช้ได้ครั้งเดียว</p>
+               <p>ท่านได้รับเชิญให้เข้าใช้งานเว็บไซต์<strong>${PROJECT_NAME}</strong> ในบทบาท<strong>${roleLabel}</strong> โปรดตั้งชื่อผู้ใช้และรหัสผ่าน และกรอกข้อมูลของท่านเพื่อตอบรับคำเชิญ</p>
+               <p style="font-size: 16px; font-weight: bold; color: #B3261E; text-align: center;">ลิงก์นี้จะหมดอายุใน 24 ชั่วโมง และใช้ได้ครั้งเดียว</p>
                <div style="text-align: center; margin: 20px 0;">
                <a href="${acceptLink}" style="background-color: #2E8B57; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                   ตั้งรหัสผ่านและตอบรับคำเชิญ
+                   ตั้งชื่อผู้ใช้และรหัสผ่าน และตอบรับคำเชิญ
                </a>
                </div>
                <p style="font-size: 14px; color: #666;">หากลิงก์หมดอายุ กรุณาติดต่อผู้ดูแลระบบเพื่อขอลิงก์ใหม่</p>

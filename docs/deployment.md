@@ -48,7 +48,7 @@ No target runs `db:push`, `db:seed`, Compose `down`, or a free-form Compose comm
 
 The first release that contains Invitations (issue #47) has two steps that a code deploy alone does not cover.
 
-1. Create the `Invitations` table before the release. Production does not run schema pushes, so review [`deploy/production/invitations.sql`](../deploy/production/invitations.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/invitations.sql`. It runs in one transaction and fails if the table already exists. `fit-check` stops `deploy` while the table is missing. If `src/drizzle/schema.ts` changes the table before this release, regenerate the file with `drizzle-kit export`.
+1. Create the `Invitations` table before the release. Production does not run schema pushes, so review [`deploy/production/invitations.sql`](../deploy/production/invitations.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/invitations.sql`. It runs in one transaction and fails if the table already exists. `fit-check` stops `deploy` while the table is missing. Run it exactly as checked in, and do not regenerate it from `src/drizzle/schema.ts`: it creates the name and phone columns that `invitations-drop-personal-details.sql` then drops, so the two scripts always run in this order (see [Releasing Invitations without the Admin's name and phone fields](#releasing-invitations-without-the-admins-name-and-phone-fields)).
 2. Rebuild and push the worker image with the release. A worker built before this release ignores the `invitation` job, so Invitation emails are not delivered. `make -C deploy/production deploy` builds and recreates both `api` and `worker`. A release by any other route must do the same.
 
 On staging, run `make -C deploy/staging migrate HOST=<ssh host>` before `deploy`, as for any change to `schema.ts`.
@@ -67,6 +67,21 @@ On staging, run `make -C deploy/staging migrate HOST=<ssh host>` before `deploy`
 The first release that contains #82 stores new Enrollments with null `eval_doh_id`, `eval_odpc_id`, and `eval_mental_id`. Before the release, drop `NOT NULL` from the three columns. Review [`deploy/production/enroll-evaluators-nullable.sql`](../deploy/production/enroll-evaluators-nullable.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/enroll-evaluators-nullable.sql`. It runs in one transaction, keeps the foreign keys and the existing rows, and does nothing on a rerun. `fit-check` does not compare constraints, so it does not stop a release that skips this step. Without it, every new Enrollment fails with a `NOT NULL` violation (500).
 
 On staging, `make -C deploy/staging migrate HOST=<ssh host>` applies the same change through `db:push`.
+
+### Releasing Invitations without the Admin's name and phone fields
+
+The first release that contains #89 drops `first_name`, `last_name`, and `phone_number` from `Invitations`. The invited person now gives these at acceptance. The API, the worker, and the frontend forms change together, so release them in this order.
+
+1. Take a backup first with `make -C deploy/production backup HOST=<ssh host>`. The script in step 2 deletes data, and the backup that `deploy` takes in step 3 runs after it.
+2. Review [`deploy/production/invitations-drop-personal-details.sql`](../deploy/production/invitations-drop-personal-details.sql) and run it once with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/production/invitations-drop-personal-details.sql`. Run it after `invitations.sql` if that has not run yet. It runs in one transaction. It deletes every pending Invitation and drops the three columns. Pending Invitations are not migrated, so the Admin invites those people again. It fails on a rerun, because a missing column is an unexpected state to inspect.
+3. Deploy the API and the rebuilt, pushed worker image together with `make -C deploy/production deploy HOST=<ssh host>`. Release the frontend invite form and accept form at the same time. With an old accept form, every accept fails validation. With an old invite form, every invite that still sends a name or phone number is refused.
+4. Keep the time between step 2 and step 3 short, and do not create Invitations in it. The old API still reads and writes the dropped columns: an invite fails, and `GET /admins/staff` returns 500 because it selects `first_name`, until the new API is up.
+
+`fit-check` does not detect a column that the database has and the release no longer declares, so it does not stop a release that skips step 2. Without step 2, every new Invitation fails with a `NOT NULL` violation (500).
+
+**Rolling back after step 2.** An image from before this release still reads and writes the dropped columns. Running it brings back the failing invites and the `GET /admins/staff` 500 from step 4. `make -C deploy/production rollback HOST=<ssh host> TAG=previous` refuses that image, because `fit-check` runs the previous image's schema against the live database and finds the three columns missing. Do not roll back by any other route. A code rollback needs a reviewed migration that adds the columns back first. Pending Invitations deleted in step 2 come back only from the step 1 backup.
+
+On staging, `make -C deploy/staging migrate HOST=<ssh host>` drops the columns through `db:push`. When pending Invitations exist, `drizzle-kit` asks to confirm the data loss; the `ssh -t` session lets you answer. Then `make -C deploy/staging deploy HOST=<ssh host>` rebuilds `worker-dev` with `api-dev`. Do not run `docker compose --profile staging up -d --build worker-dev` on the staging server: without `compose.staging.yml`, Compose starts `migrate-dev`, which runs `db:push` and `db:seed` against staging and skips the data-loss prompt. That command is for local development only.
 
 ## Runtime and image construction
 

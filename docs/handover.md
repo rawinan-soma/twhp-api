@@ -41,12 +41,12 @@ These statements describe consistent repository structure, not production availa
 - Business policy documents conflict with code on standard-question acceptance, `n/a`, and some state gates (Gold special-question gating is settled — ADR-0014).
 - ADR-0012 withdrew the factory's right to contest a score. The `accept` branch in `answer.ts` is retained but unreachable for score changes, pending confirmation that no deployed frontend still calls it — confirm this with the frontend owner before removing it.
 - MinIO changes and PostgreSQL transactions are not atomic; failures can leave missing or orphaned evidence.
-- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL in `deploy/production/` (`invitations.sql`, `awards-consecutive-years.sql`, `enroll-evaluators-nullable.sql`). `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
+- The production migration container is a successful no-op. Schema changes reach production only through hand-run SQL in `deploy/production/` (`invitations.sql`, `awards-consecutive-years.sql`, `enroll-evaluators-nullable.sql`, `invitations-drop-personal-details.sql`). `deploy/production/Makefile` pushes immutable `<short sha>` tags, but Compose still names `:latest`, which the release re-points on the server.
 - A clean clone lacks ignored/untracked `seed_data/`, although image build and seeding require it.
 - An empty rendered `NGINX_API_KEY` can make the staging/production proxy accept a missing API-key header.
 - Health checks are liveness-only; there is no CI, readiness check, worker health check, or tested restore. `deploy/production/` adds a manual release with a pre-release `pg_dump` and an image rollback, but no restore procedure.
 - Until 2026-11-09 (#41) the four role guards accepted any valid session. That is fixed and tested, but any deployment older than `55bc8a8` still has the defect.
-- Invitation links expire 10 minutes after they are sent, and the frontend must serve `/accept-invitation`; see [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) and [frontend invitation workflow](frontend-invitation-workflow.md).
+- Invitation links expire 24 hours after they are sent, and the frontend must serve `/accept-invitation`; see [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) and [frontend invitation workflow](frontend-invitation-workflow.md).
 
 The prioritized evidence and remediation sequence are in [Technical debt](technical-debt.md).
 
