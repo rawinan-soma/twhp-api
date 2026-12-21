@@ -21,7 +21,7 @@
     "csv-parse": "^6.2.0",
     "drizzle-orm": "^0.45.1",
     "drizzle-typebox": "^0.3.3",
-    "elysia": "latest",
+    "elysia": "1.4.34",
     "elysia-autoload": "^1.7.0",
     "jose": "^6.2.2",
     "minio": "^8.0.7",
