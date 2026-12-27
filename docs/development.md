@@ -1,6 +1,6 @@
 # Development
 
-This guide documents the development commands and service topology that are currently implemented in the repository. Verified 2026-07-15; re-checked 2026-11-11 against `package.json`, `bunfig.toml`, `docker-compose.yaml`, `Dockerfile`, `src/config.ts`, and `src/workers.ts`. For system design, see [Architecture](architecture.md). For schema and seed behavior, see [Database](database.md). For the current test inventory and safe commands, see [Testing](testing.md).
+This guide documents the development commands and service topology that are currently implemented in the repository. Verified 2026-07-15; re-checked 2026-12-27 against `package.json`, `bunfig.toml`, `docker-compose.yaml`, `Dockerfile`, `src/config.ts`, and `src/workers.ts`. For system design, see [Architecture](architecture.md). For schema and seed behavior, see [Database](database.md). For the current test inventory and safe commands, see [Testing](testing.md).
 
 ## Prerequisites
 

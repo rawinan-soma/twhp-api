@@ -1,6 +1,6 @@
 # Maintainer Handover
 
-Original audit: 2026-07-15. Refreshed for transfer: **2026-09-02**, branch `dev`. Re-checked against source on **2026-11-11** at `f194141`, where `main`, `staging`, and `dev` are identical.
+Original audit: 2026-07-15. Refreshed for transfer: **2026-09-02**, branch `dev`. Re-checked against source on **2026-12-27** at `378767d`, the head of `staging`.
 
 This is the technical handover for the Thailand Workplace Health Promotion (TWHP) backend. Read it as the starting point, then follow links into the evidence-focused documents. Repository behavior, configuration, and tests were treated as authoritative; where they conflict with older prose, the conflict is called out rather than guessed away.
 
@@ -14,9 +14,9 @@ See [Architecture](architecture.md), [Domain model](domain-model.md), and [Proje
 
 ## Current implementation status
 
-The main registration, enrollment, assessment, review, scoring, OTP, email, staff-invitation, and file paths are implemented. Reviewer saves are durable and per-answer, followed by a separate whole-cover finalize. There are 53 Bun test files, 33 of them PostgreSQL integration files, but the repository's `test` package script is still a failing placeholder. [Testing](testing.md) has the current isolated-file list and its last recorded results. Do not run the integration files until `DATABASE_URL` names a disposable database, because their fallback targets the mutable local development database.
+The main registration, enrollment, assessment, review, scoring, OTP, email, staff-invitation, and file paths are implemented. Reviewer saves are durable and per-answer, followed by a separate whole-cover finalize. There are 56 Bun test files, 35 of them PostgreSQL integration files, but the repository's `test` package script is still a failing placeholder. [Testing](testing.md) has the current isolated-file list and its last recorded results. Do not run the integration files until `DATABASE_URL` names a disposable database, because their fallback targets the mutable local development database.
 
-Work merges to `main` through GitHub pull requests; on 2026-11-11 `main`, `staging`, and `dev` all point at `f194141`. Production is released from `main` with `deploy/production/Makefile`. This handover does not assert which commit is deployed. Deployed commit, database state, operational ownership, and release history are **Unknown / Requires Organizational Knowledge**.
+Work merges through GitHub pull requests and lands on `staging` before `main`. On 2026-12-27 `staging` (`378767d`) is ahead of `main`, and `main` holds one test fix (#74) that `staging` lacks. Production is released from `main` with `deploy/production/Makefile`. This handover does not assert which commit is deployed. Deployed commit, database state, operational ownership, and release history are **Unknown / Requires Organizational Knowledge**.
 
 ## What is stable
 
@@ -81,7 +81,7 @@ Six commits on `dev` ahead of `main`, plus the merged pagination branch. Each wa
 | Admin factory list email (intent `admin-factory-email`) | The Admin factory list exposes the linked account's email | — |
 | Traceability reports | Requirements and evaluation traceability, English and Thai, plus spreadsheets | — |
 
-One follow-up was deliberately deferred and remains open: preserving the factory's original claim as a delta once finalize overwrites `selected_choice`. It needs a decision from the receiving team. The other, the ADR-0006 evidence backfill, was closed after production exposure was measured on 2026-08-25: no Cover containing a score change had been finalized, so ADR-0006 had deleted no score-change evidence. ADR-0012 still lists that backfill as outstanding.
+One follow-up was deliberately deferred and remains open: preserving the factory's original claim as a delta once finalize overwrites `selected_choice`. It needs a decision from the receiving team. The other, the ADR-0006 evidence backfill, was closed after production exposure was measured on 2026-08-25: no Cover containing a score change had been finalized, so ADR-0006 had deleted no score-change evidence. ADR-0012 now records that it is closed.
 
 ## Work completed since 2026-09-02
 
@@ -101,6 +101,17 @@ Work since 2026-11-06 is tracked in GitHub Issues and merged through pull reques
 | Staff Invitations (#61) | Admin invites Evaluators and Provincial Officers; resend, correct, cancel; `GET /admins/staff`; public `accept-invitation` | [ADR-0015](adr/0015-invitations-are-separate-from-accounts.md) |
 | Prior Awards (#65) | DOED approval can record gold-tier awards from fiscal years 2023–2025 CE (FY2566–FY2568) in the same transaction | ADR-0014 (amendment 2026-11-10) |
 | Atomic profile updates (#67) | Factory and DOED profile updates write only supplied fields, in one transaction | — |
+| Approval body check order (#71) | `PATCH /admins/factories/validate/:id` answers 401 or 403 before it judges the body | — |
+| Factory deletion (#72) | `DELETE /admins/factories/:id` refuses a Factory with Enrollments or Awards (400), returns 404 for any id that is not a Factory, and otherwise removes the Factory and its account | — |
+| Question catalogue access (#77) | Any authenticated role can read `GET /factories/assessments/questions` | — |
+| Test factories in the seed | `db:seed` ends by rebuilding five Factory accounts, one per workflow state | [Database](database.md#test-factories) |
+| ODPC deadline on a closed year (#78, #79) | An ODPC Evaluator's authority over the year that just ended stops with the evaluation period; only DOED may write after that | ADR-0012 (amended) |
+| Consecutive-years count (#80, #81) | A `consec-gold` award stores how many consecutive years it covers; the Score Report and the result email show it | ADR-0014 (amended) |
+| Optional Enrollment evaluator ids (#82, #83) | New Enrollments store no Evaluator ids | [BR-09](business-rules.md#br-09--evaluator-references-on-enrollment) |
+| Invitation by email and scope only (#85–#89, #94) | The invited person chooses a username and gives their own name and phone; links last 24 hours | ADR-0015 (amended) |
+| Elysia pinned (#96) | `package.json` pins `elysia` to `1.4.34` | — |
+
+Three of these need hand-run SQL before their first production release (#80, #82, #89); see [Deployment](deployment.md).
 
 ## Critical business rules
 
@@ -154,7 +165,7 @@ Current Compose assumes API port 3000, PostgreSQL host port 5433, Redis host por
 7. Publish an immutable, reversible production release procedure with schema/data verification.
 8. Add readiness, worker health, structured worker logs, alerting, backup/restore tests, and email/file reconciliation.
 9. Only then split large services and centralize repeated state/access rules behind tested boundaries. Cover status (ADR-0010) and the pagination contract (ADR-0009) are worked examples of what that looks like.
-10. Decide the two deferred follow-ups from the score-change work: whether to backfill Covers finalized under ADR-0006, and whether to preserve the factory's original claim as a visible delta once finalize overwrites `selected_choice`.
+10. Decide the one open follow-up from the score-change work: whether to preserve the factory's original claim as a visible delta once finalize overwrites `selected_choice`.
 11. Confirm with the frontend owner that nothing still calls `accept` on a score change, then remove the unreachable branch in `answer.ts`.
 
 ## If You Only Have 30 Minutes
@@ -188,7 +199,7 @@ Follow this sequence exactly:
 For both humans and AI agents:
 
 - [ ] Read the task-specific documents in [Documentation index](README.md).
-- [ ] Inspect current source and tests; do not treat the legacy root `../README.md`, `CONTEXT.md`, memory-bank artifacts, ADRs, or static OpenAPI as automatically current.
+- [ ] Inspect current source and tests; do not treat the root `../README.md`, `CONTEXT.md`, memory-bank artifacts, ADRs, or static OpenAPI as automatically current.
 - [ ] Identify the authoritative state transition, role/region/category scope, fiscal-year boundary, and database constraint affected.
 - [ ] Check whether the change spans PostgreSQL, Redis/BullMQ, object storage, email, cookies, or Nginx; define partial-failure behavior.
 - [ ] Preserve service factory, route autoload, base-schema composition, status-response, and file-I/O boundaries unless an approved architecture change says otherwise.
@@ -203,7 +214,7 @@ For both humans and AI agents:
 - Fiscal-year boundaries or timezone handling.
 - `standardTypes`, standard mapping objects, Question seed metadata, choice/evidence validation, score formula, or grade ordering/thresholds.
 - Answer/Cover status values, latest-log ordering, authorship/edit guards, or finalize behavior.
-- Enrollment/Cover/Answer cardinalities or evaluator assignment semantics.
+- Enrollment/Cover/Answer cardinalities or reviewer region/level scope.
 - Object-storage filename persistence, presigned URL rewriting, file delete/upload ordering, or the 130 MiB request limit.
 - Production `migrate-prod`, `deploy/production/` safety checks, image tags, port 3000 assumptions, Nginx/API-key rules, or external network wiring.
 - Email job names, retry/idempotency behavior, or the weekday reminder schedule. A change under `src/worker/` or `src/queue/` needs a rebuilt worker image.

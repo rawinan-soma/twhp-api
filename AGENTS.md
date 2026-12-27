@@ -4,7 +4,7 @@
 
 TWHP is a Bun/TypeScript backend for factory enrollment, annual assessment, hierarchical review,
 scoring, authentication, and evidence files. It uses ElysiaJS and TypeBox, Drizzle/PostgreSQL,
-BullMQ/Redis, MinIO, Nodemailer, Docker Compose, and Biome.
+BullMQ/Redis, S3-compatible object storage (RustFS, through the MinIO client), Nodemailer, Docker Compose, and Biome.
 
 The API prefix is `/twhp/api`; OpenAPI is `/twhp/api/document`; `/twhp/api/health` is liveness-only
 and does not verify dependencies. Treat source and configuration as authoritative for current
@@ -144,7 +144,8 @@ bun run start
 bun run worker
 
 # Safe isolated tests — all 21 files, one process
-# (458 pass / 1 skip / 0 fail as of 2026-11-11; see docs/testing.md)
+# (485 pass / 1 skip / 8 fail on Linux as of 2026-12-27; the 8 are mock leakage from
+# auth-dev-bypass.test.ts, and every file passes alone; see docs/testing.md)
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
   src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
@@ -179,10 +180,10 @@ contamination reappears, fall back to one process per authentication file. See
 `bun run format`, `bun run lint`, and `bun run check` all use `--write`; do not use them for a
 read-only validation pass or let them rewrite unrelated user changes. There is no installed direct
 TypeScript compiler and no reproducible typecheck script. The read-only Biome check exits 0 as of
-2026-11-11 but still reports warnings (48 warnings, 3 infos), so report baseline versus introduced
+2026-12-27 but still reports warnings (49 warnings, 3 infos), so report baseline versus introduced
 diagnostics.
 
-Run `bun run worker` only with explicitly approved non-production PostgreSQL, Redis, and SMTP settings. It consumes queued jobs, can send real email, and registers the daily repeatable reminder; merely having environment variables present is not sufficient authorization.
+Run `bun run worker` only with explicitly approved non-production PostgreSQL, Redis, and SMTP settings. It consumes queued jobs, can send real email, and registers the weekday reminder; merely having environment variables present is not sufficient authorization.
 
 Validate proportionally: focused tests first; integration tests only with the safe database
 precondition; then the non-mutating check. For route/schema changes, compare runtime behavior with
@@ -210,7 +211,7 @@ Start with the [documentation index](docs/README.md), then read only the relevan
 
 - Project orientation and the transfer checklist: the root [`README.md`](README.md).
 
-`CONTEXT.md` is current for verdict, score, and review vocabulary as of 2026-08-25. It deliberately
+`CONTEXT.md` is current for verdict, score, and review vocabulary as of 2026-12-27. It deliberately
 retains superseded passages as provenance — read the supersession notes, not the struck-through text
 — and other verified source conflicts still exist. Do not use it to override current code or newer
 ADRs without surfacing the discrepancy.

@@ -1,19 +1,16 @@
 # TWHP maintainer documentation
 
 These guides describe the repository behavior verified on 2026-07-15, refreshed for transfer on
-**2026-09-02** (branch `dev`), and partly re-checked on **2026-11-11** at `f194141`, where `main`,
-`staging`, and `dev` are identical. They separate current source behavior from inferred operational
+**2026-09-02** (branch `dev`), and re-checked in full on **2026-12-27** against `staging` at
+`378767d`. `staging` is ahead of `main` at that point. They separate current source behavior from inferred operational
 consequences and organizational unknowns. Source and executable configuration remain stronger
 evidence than prose; if they disagree, record the conflict rather than silently rewriting history or
 intent.
 
-Verification currency, by document: `handover`, `architecture`, `domain-model`, `database`,
-`technical-debt`, and the root `CONTEXT.md` were re-checked against source on 2026-11-11. The other
-guides and the ADRs were checked on their stated dates. Several subject files changed between
-2026-11-04 and 2026-11-10 — `src/middleware/` (scoped role guards), `src/service/authentication.ts`
-(Invitation acceptance), `src/config.ts` (`EVALUATION_PERIOD_END`), and `docker-compose.yaml`
-(RustFS) — so check a guide's stated date before relying on what it says about them. `Dockerfile`
-and `nginx/` are unchanged since 2026-07-15.
+Verification currency: every maintained guide here, the root `README.md`, `AGENTS.md`, `CLAUDE.md`,
+and `CONTEXT.md`, `memory-bank/standards/`, and the OpenAPI snapshot were compared with source on
+2026-12-27. ADRs keep their original decision text; only their factual notes were updated. PostgreSQL
+integration tests and deployed environments were not exercised by that check.
 
 ## New maintainer reading order
 
@@ -147,8 +144,8 @@ operations from the presence of a command in these documents.
 - ADRs explain accepted design intent. If implementation conflicts with an ADR, surface the conflict
   before changing either side.
 - `CONTEXT.md` was updated on 2026-08-25 alongside ADR-0012, extended through 2026-11-10 (Invitation,
-  Factory Name Search, Prior Award), re-checked on 2026-11-11, and its Invitation entry updated on
-  2026-12-04 for spec #85. It is current for the verdict, score,
+  Factory Name Search, Prior Award), updated on
+  2026-12-04 for spec #85, and re-checked on 2026-12-27. It is current for the verdict, score,
   review, and staff vocabulary. It retains superseded passages deliberately, marked as provenance — read the
   supersession notes rather than the struck-through text.
 - `docs/api/openapi.json`, `docs/api/API.md`, and `docs/api/index.html` are snapshots and have known
@@ -158,8 +155,9 @@ operations from the presence of a command in these documents.
 - `docs/frontend-handoff.md`, `docs/frontend-handoff-2026-11-09.md`, and
   `docs/frontend-handoff-2026-12-03.md` are dated handoffs to the frontend team, and
   `docs/minio-to-rustfs-migration.md` is a dated runbook. They are not updated per change.
-- `docs/dev-otp-bypass.html`, `docs/evaluation-flow.html`, and `docs/evaluation-features-th.html` are
-  focused historical/operator references, not the primary maintained handover set.
+- `docs/evaluation-flow.html` and `docs/evaluation-features-th.html` are Thai visual references for the
+  review flow, rewritten on 2026-12-27 for the current rules. `docs/dev-otp-bypass.html` covers the
+  development OTP bypass. Update them when the review flow or the bypass changes.
 - `docs/requirements-traceability{,-th}.md`, `docs/evaluation-traceability-summary{,-th}.md`, the
   matching `.xlsx` files, and `docs/test-report{,-th}.md` are point-in-time reports from 2026-08-20,
   useful for stakeholder review and not maintained per change.

@@ -1,6 +1,6 @@
 # Technical debt and maintainability register
 
-Audit date: 2026-07-15. Reviewed for currency on 2026-09-02 and 2026-11-11; the deltas are marked **Update 2026-09-02** or **Update 2026-11-11** on the affected items and summarized under [Status of this register](#status-of-this-register). No item was closed.
+Audit date: 2026-07-15. Reviewed for currency on 2026-09-02, 2026-11-11, and 2026-12-27; the deltas are marked with their **Update** date on the affected items and summarized under [Status of this register](#status-of-this-register). No item was closed.
 Scope: synthesis of the architecture, database, API, domain, security, development/deployment, testing, and operations investigations, with targeted source spot-checks. This register describes repository evidence; it does not claim that an environment-dependent risk has occurred in production.
 
 ## Classification
@@ -32,6 +32,16 @@ Reviewed again on 2026-11-11 at `f194141` (`main`, `staging`, and `dev` identica
 | TD-10 | Inventory refreshed; [Testing](testing.md) owns the counts. An access-matrix test now covers every route's role guard. The gate itself is still absent. |
 | TD-12 | A verified `pg_dump` is written before each production release. Restore, readiness, and worker health stand. |
 | TD-14 | Line counts refreshed; `evaluator-review.ts` and `answer.ts` grew. |
+
+Reviewed again on 2026-12-27 at `378767d` (`staging`). None closed:
+
+| Item | Movement |
+|---|---|
+| TD-03 | One more hand-run script, `invitations-drop-personal-details.sql` (#89). |
+| TD-06 | Evaluator assignment is settled in code: new Enrollments store no Evaluator ids (#82). Whether to drop the legacy columns is open. |
+| TD-10 | Inventory refreshed in [Testing](testing.md). On `staging` the combined isolated run fails 8 tests on Linux through mock leakage; #74 fixes it on `main` only. |
+| TD-14 | Line counts refreshed; `enroll.ts` shrank after #82. |
+| TD-16 | `elysia` is pinned to `1.4.34` (#96). `bun-types` and the Bun image still float. |
 
 One observed defect that was never in this register was found and fixed: until 2026-11-09 (#41) `requireRoles` did not reach routes that mount a guard, so any valid session passed all four role guards. `src/middleware/guards.test.ts` now pins every route's access.
 
@@ -74,7 +84,7 @@ Nothing here is safe to treat as fixed on the strength of a document date. Re-ve
 - **Engineering impact:** A deployment cannot be reproduced or tied reliably to source/schema state. A green dependency gate does not prove schema compatibility.
 - **Operational / business impact:** Release, recovery, and rollback can fail during an incident or introduce irreversible data drift; the deployed version cannot be established from Compose alone.
 - **Remediation:** Define an owned, reviewable production schema/data promotion process with preflight drift validation, backup, import/migration, post-check, and rollback. Establish an authoritative protected source/packaging contract for `seed_data/`. Publish immutable application and base image tags/digests with provenance and a promotion/rollback runbook. Make the startup gate fail until the actual release step succeeds.
-- **Update 2026-11-11:** `deploy/production/Makefile` (added 2026-11-09) now builds a commit on `origin/main`, pushes `rawinan/twhp-elysia-api:<short sha>`, runs `fit-check.ts` (tables, columns, enum values, and `docker.env` against the new image, in a read-only session), writes a verified `pg_dump` to `~/twhp-backups`, recreates only `api` and `worker`, and supports `rollback TAG=previous`. The build copies the local `seed_data/` into the build context. Compose still names `:latest`, which the release re-points on the server; `migrate-prod` is still a no-op; schema changes reach production only as hand-run SQL (`deploy/production/invitations.sql`, `deploy/production/awards-consecutive-years.sql`, `deploy/production/enroll-evaluators-nullable.sql`); and `fit-check` does not compare types, constraints, or indexes. The object store is now a digest-pinned RustFS image; Bun and Nginx images still float.
+- **Update 2026-11-11:** `deploy/production/Makefile` (added 2026-11-09) now builds a commit on `origin/main`, pushes `rawinan/twhp-elysia-api:<short sha>`, runs `fit-check.ts` (tables, columns, enum values, and `docker.env` against the new image, in a read-only session), writes a verified `pg_dump` to `~/twhp-backups`, recreates only `api` and `worker`, and supports `rollback TAG=previous`. The build copies the local `seed_data/` into the build context. Compose still names `:latest`, which the release re-points on the server; `migrate-prod` is still a no-op; schema changes reach production only as hand-run SQL (`deploy/production/invitations.sql`, `deploy/production/awards-consecutive-years.sql`, `deploy/production/enroll-evaluators-nullable.sql`, `deploy/production/invitations-drop-personal-details.sql`); and `fit-check` does not compare types, constraints, or indexes. The object store is now a digest-pinned RustFS image; Bun and Nginx images still float.
 - **Required before handover:** Yes
 - **Confidence:** High for repository absence; any external release process is Unknown
 
@@ -113,6 +123,7 @@ Nothing here is safe to treat as fixed on the strength of a document date. Re-ve
 - **Remediation:** Product owners must settle the conflict list, then encode one transition matrix and invariant layer shared by commands. Preserve immutable claim/verdict provenance if auditability is required. Add rule-focused boundary tests for state, N/A, standards, grade thresholds, fiscal dates, and post-submit mutability.
 - **Update 2026-09-02:** ADR-0012 settled two of the listed conflicts — the immutable-factory-choice versus overwriting `selectedChoice` question (finalize now performs the write, deliberately, and the original claim is preserved nowhere), and evidence retention on a change score (preserved; only hard rejects delete). Standard auto-credit acceptance, N/A eligibility, the Gold `special` set, assignment meaning, and the absent transition matrix are unchanged. One residue was added: a `finished` Answer can keep a score whose backing certificate a later hard reject deleted, because the reset is bounded to non-`finished` Answers to preserve immutability.
 - **Update 2026-09-21:** ADR-0014 settled the Gold `special` set, then corrected it the same day on the maintainer's word: `gold` gates on `special == 1` only, the `special=2` Questions gate only the new `consec-gold` tier, and `special=3` gates no tier. Standard auto-credit acceptance, N/A eligibility, assignment meaning, and the absent transition matrix are unchanged and still required before handover.
+- **Update 2026-12-27:** since #82 a new Enrollment stores no Evaluator ids and review authorization never reads them, so assignment has no meaning in current code. The other open items are unchanged.
 - **Required before handover:** Yes — decisions are required even if implementation follows later
 - **Confidence:** High on implementation/document divergence; intended behavior is partly Unknown
 
@@ -211,7 +222,7 @@ Nothing here is safe to treat as fixed on the strength of a document date. Re-ve
 
 - **Severity:** Medium
 - **Category:** Confirmed debt
-- **Evidence:** Service factories inject a database but close over production Redis, BullMQ, MinIO, environment, clock, utilities, or other singleton services. Services return Elysia transport status objects. Import-time singletons open/construct infrastructure transitively. `utilities()` combines fiscal clock, Redis construction, upload/delete, and presigning. Large modules mix many responsibilities (line counts as of 2026-11-11): `answer.ts` ~1,070 lines, `authentication.ts` ~630, `enroll.ts` ~590, `evaluator-review.ts` ~865 (grew with the 2026-09-03 three-way reviewer-scope refactor, provincial cover-review redaction, the stored Grade, and the evaluation period), and the email worker ~310.
+- **Evidence:** Service factories inject a database but close over production Redis, BullMQ, MinIO, environment, clock, utilities, or other singleton services. Services return Elysia transport status objects. Import-time singletons open/construct infrastructure transitively. `utilities()` combines fiscal clock, Redis construction, upload/delete, and presigning. Large modules mix many responsibilities (line counts as of 2026-12-27): `answer.ts` ~1,070 lines, `authentication.ts` ~630, `enroll.ts` ~565, `evaluator-review.ts` ~880 (grew with the 2026-09-03 three-way reviewer-scope refactor, provincial cover-review redaction, the stored Grade, and the evaluation period), and the email worker ~310.
 - **Path / symbol:** service modules under `src/service/`; `src/utils.ts`; `src/queue/email.ts`; `src/worker/email.ts`; singleton exports at module bottoms.
 - **Engineering impact:** Unit isolation requires global mocking or live infrastructure; changing workflow, storage, or authentication touches large coupled modules. Importing narrow code can trigger unrelated config/connection requirements.
 - **Operational / business impact:** Slower, riskier changes and lower testability increase lead time for fixes in assessment and authentication workflows.
@@ -236,7 +247,7 @@ Nothing here is safe to treat as fixed on the strength of a document date. Re-ve
 
 - **Severity:** Medium
 - **Category:** Confirmed debt
-- **Evidence:** Exact Bun support is undeclared, dependencies request `latest`, and API/worker packaging differs (API runs source/autoload; worker is a compiled platform-specific binary). `APP_PORT` is configurable but Docker/Nginx/healthchecks assume 3000. Drizzle config imports the full eager app config but directly reads `process.env.DATABASE_URL`; seed does the same. No value-free `.env.example` exists. Accepted ADRs, `CONTEXT.md`, historical intent files, static OpenAPI, and implementation contain conflicting claims about finalization, choice provenance, file deletion, and email fields.
+- **Evidence:** Exact Bun support is undeclared, `bun-types` is requested as `latest` (`elysia` is pinned since 2026-12-21, #96), and API/worker packaging differs (API runs source/autoload; worker is a compiled platform-specific binary). `APP_PORT` is configurable but Docker/Nginx/healthchecks assume 3000. Drizzle config imports the full eager app config but directly reads `process.env.DATABASE_URL`; seed does the same. No value-free `.env.example` exists. Accepted ADRs, `CONTEXT.md`, historical intent files, static OpenAPI, and implementation contain conflicting claims about finalization, choice provenance, file deletion, and email fields.
 - **Path / symbol:** `package.json`; `bun.lock`; `Dockerfile`; `docker-compose.yaml`; `nginx/`; `drizzle.config.ts`; `src/drizzle/seed.ts`; `src/config.ts`; `CONTEXT.md`; `docs/adr/`; `memory-bank/intents/`; `docs/api/`.
 - **Engineering impact:** Local/CI/container behavior can differ; database tooling requires unrelated secrets; maintainers cannot tell which document is normative without repository archaeology.
 - **Operational / business impact:** Environment drift and stale rules can cause failed deploys or incorrect assessment changes.
@@ -280,7 +291,7 @@ The receiving team should not infer answers to these from source:
 6. **Evidence deletion:** settled by ADR-0012, which supersedes ADR-0006: finalize deletes evidence only for hard rejects, plus the named standard certificates on a standard-backed question. Prose written between 2026-07-07 and 2026-08-25 may still describe the ADR-0006 behavior.
 7. **Cardinality:** domain language treats one enrollment/year, cover/enrollment, and answer/cover/question as guarantees; the database does not. Confirm keys and cleanup before constraints.
 8. **Assignment and scope:** Enrollments created before #82 store named evaluator IDs; newer ones store none, and review authorization uses any same-region/level actor. Decide whether the stored IDs mean anything (authorization, routing, audit) or should be dropped.
-9. **Production migration:** comments name a production migration/import phase; Compose only echoes and succeeds, and the checked-in production schema changes are hand-run SQL (`deploy/production/invitations.sql`, `deploy/production/awards-consecutive-years.sql`, `deploy/production/enroll-evaluators-nullable.sql`). Identify the external process or replace the no-op.
+9. **Production migration:** comments name a production migration/import phase; Compose only echoes and succeeds, and the checked-in production schema changes are hand-run SQL (`deploy/production/invitations.sql`, `deploy/production/awards-consecutive-years.sql`, `deploy/production/enroll-evaluators-nullable.sql`, `deploy/production/invitations-drop-personal-details.sql`). Identify the external process or replace the no-op.
 10. **Contract status:** OpenAPI/tests/runtime disagree on 200/201 and 400/422; middleware error bodies also differ. Pick one public contract.
 11. **Presign lifetime:** route text says five minutes, implementation says five seconds. Choose based on UX only after resource authorization is fixed.
 12. **SMTP security:** TLS flags are mandatory configuration but unused. Wire them or remove the misleading contract.

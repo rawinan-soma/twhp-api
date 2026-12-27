@@ -96,9 +96,9 @@ outside this module, not one:
 | Site | Shape | Status |
 |------|-------|--------|
 | `score.ts` `getScoreByFactory` | B | ✅ migrated by bolt 027 |
-| `answer.ts:238` | B — write-path guard before an Answer save | ⏳ not migrated |
-| `answer.ts:698` | B — write-path guard before an Answer save | ⏳ not migrated |
-| `cover.ts:76` | B **plus `updatedAt`** — needs a wider return than `latestCoverLogFor` provides | ⏳ not migrated |
+| `answer.ts` `submit` | B — write-path guard before submission | ⏳ not migrated |
+| `answer.ts` `negotiate` | B — write-path guard before a redo | ⏳ not migrated |
+| `cover.ts` Factory Cover read | B **plus `updatedAt`** — needs a wider return than `latestCoverLogFor` provides | ⏳ not migrated |
 
 All four are **semantically identical today** — `where cover_id = ? order by coverLogs.id desc limit 1`.
 This is duplication, not divergence: there is no correctness defect. The exposure is future-only, and

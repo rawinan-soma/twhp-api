@@ -1,6 +1,6 @@
 # Architecture
 
-This backend serves the Total Worker Health Promotion (TWHP) system, verified on 2026-09-02 on branch `dev` and re-checked on 2026-11-11 at `f194141` (the head of `main`, `staging`, and `dev`). It is a Bun/TypeScript application with two executable processes:
+This backend serves the Total Worker Health Promotion (TWHP) system, verified on 2026-09-02 on branch `dev` and re-checked on 2026-12-27 against `staging` at `378767d`. It is a Bun/TypeScript application with two executable processes:
 
 - an Elysia HTTP API for authentication, enrollment, factory assessments, scoring, review, administration, locations, and file access;
 - a BullMQ worker for transactional and scheduled email.
@@ -37,7 +37,7 @@ flowchart LR
 | Email | Nodemailer in a separate worker | `src/worker/email.ts` |
 | Logging | `@bogeychan/elysia-logger`; console logging remains in worker/utilities | `src/index.ts`, `src/worker/email.ts` |
 
-The checkout lockfile fixes current dependency resolution. The exact production Bun runtime is **Unknown / Requires Organizational Knowledge**: Docker uses the floating `oven/bun:1` family, while `elysia` and `bun-types` are declared as `latest`.
+The checkout lockfile fixes current dependency resolution. The exact production Bun runtime is **Unknown / Requires Organizational Knowledge**: Docker uses the floating `oven/bun:1` family, while `package.json` pins `elysia` to `1.4.34` and still declares `bun-types` as `latest`.
 
 ## Process composition
 
@@ -246,4 +246,4 @@ Before changing cross-cutting behavior, preserve or explicitly revise these inva
 
 ## Evidence status
 
-Architecture, bootstrap, imports, scripts, and container definitions above were verified from source and configuration on 2026-09-02 and re-checked on 2026-11-11. Since the 2026-07-15 audit, `docker-compose.yaml` changed (RustFS, 2026-11-09), `src/config.ts` changed (`EVALUATION_PERIOD_END`, 2026-11-06), and `src/middleware/` changed (scoped role guards, 2026-11-09). The statements above about those files reflect the 2026-11-11 check. `Dockerfile` and `nginx/` are unchanged since 2026-07-15, so statements about them carry that earlier verification forward. Failure outcomes described across separate systems are reasoned from operation ordering and should be fault-injection tested before remediation. Deployed runtime versions and all organization-owned operational procedures are explicitly unknown.
+Architecture, bootstrap, imports, scripts, and container definitions above were verified from source and configuration on 2026-09-02 and re-checked on 2026-12-27. Since the 2026-07-15 audit, `docker-compose.yaml` changed (RustFS, 2026-11-09), `src/config.ts` changed (`EVALUATION_PERIOD_END`, 2026-11-06), and `src/middleware/` changed (scoped role guards, 2026-11-09). The statements above about those files reflect the latest check. `Dockerfile` and `nginx/` are unchanged since 2026-07-15, so statements about them carry that earlier verification forward. Failure outcomes described across separate systems are reasoned from operation ordering and should be fault-injection tested before remediation. Deployed runtime versions and all organization-owned operational procedures are explicitly unknown.

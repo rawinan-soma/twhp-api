@@ -26,7 +26,7 @@ Two-cookie strategy: `Authentication` (access token) + `Refresh` (refresh token)
 
 Docker Compose (self-hosted)
 
-Dev profile with hot-reload (`api-dev`), production profile (`api-prod`). `migrate-dev` service runs `db:push && db:seed` as a one-shot before the API starts. Requires `--build` flag when schema or dependencies change.
+Dev profile with hot-reload (`api-dev`), staging profile (also `api-dev`), production profile (`api`). `migrate-dev` service runs `db:push && db:seed` as a one-shot before the API starts. Requires `--build` flag when schema or dependencies change.
 
 ## Package Manager
 

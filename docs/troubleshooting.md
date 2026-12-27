@@ -1,6 +1,6 @@
 # Troubleshooting and Operations Runbook
 
-This maintainer runbook is based on repository behavior verified on 2026-07-15 and re-checked on 2026-11-11. Since 2026-09-02 the reminder schedule (weekdays, explicit time zone), the Compose object store (RustFS under the service name `minio`), and Evaluator detail-read scoping changed; the sections below reflect those changes. It does not claim that any described failure has occurred. No production system, live database, SMTP server, Redis queue, or MinIO deployment was queried; current deployed state is **Unknown**.
+This maintainer runbook is based on repository behavior verified on 2026-07-15 and re-checked on 2026-12-27. Since 2026-09-02 the reminder schedule (weekdays, explicit time zone), the Compose object store (RustFS under the service name `minio`), and Evaluator detail-read scoping changed; the sections below reflect those changes. It does not claim that any described failure has occurred. No production system, live database, SMTP server, Redis queue, or MinIO deployment was queried; current deployed state is **Unknown**.
 
 ## Evidence vocabulary and safety boundary
 
@@ -482,7 +482,7 @@ Inspect the rendered map without copying its secret into tickets or chat. If the
 
 - `docker compose config --profiles` reports `dev`, `staging`, and `production`.
 - Dev services: PostgreSQL, Redis, `migrate-dev`, `api-dev`, `worker-dev`, MinIO, development nginx.
-- Staging uses the dev-built API/migration/worker but template nginx and the external `shared-web-network`.
+- Staging uses the dev-built API/migration/worker but template nginx and the external `shared-web-network`. On the staging server, `deploy/staging/compose.staging.yml` overrides this: nginx uses the development config, with no API-key gate and no `/document` deny, and `migrate-dev` does nothing.
 - Production uses pulled `rawinan/twhp-elysia-api:latest`, no-op `migrate-prod`, compiled worker, MinIO, and template nginx.
 - All nginx variants use the same fixed container name `twhp-nginx`; profiles are intended to be mutually exclusive. Combining profiles can cause name/port conflicts.
 
@@ -522,7 +522,7 @@ docker exec twhp-api-dev getent hosts postgres redis minio
 **Likely causes**
 
 - Elysia mounts live OpenAPI at `/twhp/api/document`. Template nginx has an exact deny-all location for that path; development nginx does not.
-- `docs/api/openapi.json` and `docs/api/API.md` are static snapshots without source-commit metadata or a repository generation/check command. `API.md` records its generation date (2026-12-04 at the last regeneration) and spec version `0.0.0`.
+- `docs/api/openapi.json` and `docs/api/API.md` are static snapshots without source-commit metadata or an automatic drift check. `scripts/gen-api-docs.ts` writes `API.md` and `index.html` from `openapi.json`, which is saved from `/twhp/api/document/json`. `API.md` records its generation date (2026-12-04 at the last regeneration) and spec version `0.0.0`.
 - Snapshot components have no cookie security scheme and protected operations generally omit middleware-generated 401/403/common errors.
 - Known drift includes 200/201 creation statuses, root validation 400 versus route-test 422, finalize’s required empty OpenAPI body, file URL lifetime prose (five minutes) versus code (five seconds), and incomplete error variants.
 
@@ -636,7 +636,7 @@ docker inspect --format '{{.RestartCount}} {{.State.Status}} {{.State.StartedAt}
 | SMTP flags | `SMTP_STARTTLS`/`SMTP_SECURE` are required but unused. **Verified**. | Operators cannot infer transport security from configured flags. | Wire explicit Nodemailer behavior or remove/replace flags. |
 | Presigned lifetime | Route says five minutes; code signs for five seconds. **Verified**. | Normal latency/clock skew can look like storage failure. | Product/security decision on intended lifetime. |
 | OpenAPI/error status | Root validation 400, route tests 422; declared create/reset statuses can be 201 while runtime is 200. **Verified**. | Generated clients and runbooks misclassify valid responses. | API owner chooses canonical contract and automation. |
-| Edge auth | Dev nginx has no API-key gate; staging/production template does. **Verified**. | “Works in dev” does not prove deployed client carries the ingress credential. | Deployment owner documents key distribution and rotation. |
+| Edge auth | Dev nginx has no API-key gate; the template does. The staging server override uses the dev config. **Verified**. | “Works in dev” does not prove deployed client carries the ingress credential. | Deployment owner documents key distribution and rotation. |
 | Dev OTP protection | Comment describes production hard-block; code uses `COOKIE_SECURE`, not `NODE_ENV`. **Verified**. | A bad production config could enable bypass. | Security/deployment owner defines environment invariant and enforcement. |
 | Worker time | The reminder scheduler pins `tz: "Asia/Bangkok"` in `src/queue/schedule.ts`. **Verified code**, runtime scheduling **Inferred**. | Resolved for the reminder; a stale worker image still runs the old daily, host-timezone schedule. | Define replica ownership and image rebuild discipline. |
 | Email guarantees | OTP/reset retry; verdict/reminder default single attempt; finalize may swallow enqueue error. **Verified**. | API/DB success does not imply notification and replay may duplicate effects. | Product/operations define retry, idempotency, alerting, replay. |

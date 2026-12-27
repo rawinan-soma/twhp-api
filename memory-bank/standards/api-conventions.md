@@ -8,7 +8,7 @@ REST API under `/twhp/api` prefix. No versioning. Elysia status responses with n
 
 **Style**: REST
 **Base Prefix**: `/twhp/api`
-**Docs**: `/twhp/api/document` (OpenAPI via Elysia Swagger)
+**Docs**: `/twhp/api/document` (OpenAPI via `@elysiajs/openapi`)
 
 Route definitions include TypeBox validation and OpenAPI detail inline in the route file. No separate controller layer.
 
@@ -43,7 +43,9 @@ return result;
 |---|---|
 | 400 | Validation / parse / invalid file type errors |
 | 401 | Auth failure (missing or invalid JWT) |
-| 404 | Resource not found |
+| 403 | Role not allowed, wrong category or level, or a closed fiscal year |
+| 404 | Resource not found, or outside the caller's region or province |
+| 429 | OTP resend throttle or 2FA lockout |
 | 500 | Unexpected server errors |
 
 Error classification is centralized in the global `onError` handler in `src/index.ts`. Services signal errors via `status(code, body)` — never by throwing.

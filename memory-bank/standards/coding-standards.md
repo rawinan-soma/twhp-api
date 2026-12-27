@@ -65,9 +65,9 @@ src/
 
 ## Testing Strategy
 
-**Framework**: Not defined — no test suite currently (`package.json` test → exit 1).
+**Framework**: `bun:test`, run as `bun test <files>`. The `package.json` `test` script is a placeholder that exits 1.
 
-Testing strategy to be established when the first test suite is introduced.
+Tests sit beside the code as `*.test.ts`. Isolated tests need no services. `*.integration.test.ts` files and `src/service/evaluator-review.pastyear.test.ts` write to the database in `DATABASE_URL`, so run them only against a disposable one. `docs/testing.md` owns the inventory and the safe commands.
 
 ## Error Handling
 

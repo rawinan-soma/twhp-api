@@ -1,6 +1,6 @@
 # Domain Model
 
-This document describes the domain as the application behaves today, verified on 2026-09-02 on branch `dev` and re-checked on 2026-11-11 at `f194141` (the head of `main`, `staging`, and `dev`). Where `CONTEXT.md` or an ADR disagrees with executable code, current code is authoritative and the contradiction is called out explicitly.
+This document describes the domain as the application behaves today, verified on 2026-09-02 on branch `dev` and re-checked on 2026-12-27 against `staging` at `378767d`. Where `CONTEXT.md` or an ADR disagrees with executable code, current code is authoritative and the contradiction is called out explicitly.
 
 Related references: [business rules](business-rules.md), [database](database.md), [authentication and authorization](authentication-authorization.md), [API](api/API.md), [architecture](architecture.md), and [technical debt](technical-debt.md).
 
@@ -20,8 +20,8 @@ The repository contains one bounded context. The Cover is the central aggregate-
 | Provincial Officer | One province | Read province-scoped Factory, Enrollment, and Score lists; read one Enrollment or Factory by id; read a Cover's Answers (open only while `in_review`/`finished`, verdicts redacted while `in_review`); seeded first-login password/email change. No other write path. | `officerGuard`; `src/routes/provincialOfficers/**`; `evaluator-review.ts:resolveProvincialOfficer` (province-scoped `ReviewerScope`) |
 | Mental Evaluator | One health region | Read and judge Mental-category Answers on Covers in that region; approvals are provisional | `CATEGORIES_FOR_LEVEL`; `assertCoverInRegion`; `saveAnswerVerdict` |
 | DOH Evaluator | One health region | Read and judge Disease/Safety Answers on Covers in that region; approvals are provisional | Same symbols |
-| ODPC Evaluator | One health region | Read/judge all categories, override any non-finished Answer, and finalize Covers in that region | `categoriesFor("ODPC")`; `finalize` |
-| DOED Admin | National | Validate (optionally recording Prior Awards)/edit/delete factories; read national data, filtered by region and province; review all categories and finalize as national ODPC; invite Evaluators and Provincial Officers and resend, correct, or cancel a pending Invitation; list staff with Invitation status | `adminGuard`; `adminReviewerContext`; admin routes; `adminService.approveFactoryRegister`; `invitationService`; `staffService` |
+| ODPC Evaluator | One health region | Read/judge all categories, override any non-finished Answer, and finalize Covers in that region. This covers the current fiscal year and, until the Evaluation Period ends, the year before it | `categoriesFor("ODPC")`; `finalize` |
+| DOED Admin | National | Validate (optionally recording Prior Awards)/edit/delete factories; read national data, filtered by region and province; review all categories and finalize as national ODPC, in a closed fiscal year too; invite Evaluators and Provincial Officers and resend, correct, or cancel a pending Invitation; list staff with Invitation status | `adminGuard`; `adminReviewerContext`; admin routes; `adminService.approveFactoryRegister`; `invitationService`; `staffService` |
 | Safety Officer | Contact inside an Enrollment, not an Account | Is cc'd on the finalize result/revision email when `safetyOfficerEmail` is present and differs from the Factory account email. The email itself goes to the Factory account email. | `Enrolls.safety_officer_*`; `evaluator-review.ts:finalize`; `verdictEmail.ts` |
 
 The three evaluator IDs stored on an Enrollment are not authorization boundaries. Review authorization compares evaluator level and current Factory region, not the caller against `evalMentalId`, `evalDohId`, or `evalOdpcId`. Therefore an “assigned evaluator” and an “eligible regional evaluator” are different concepts in current code. The three IDs are optional. Since #82 (2026-12-02) a new Enrollment stores all three as null, whatever Evaluators the Factory's region has, and nothing sets them later. Enrollments created between 2026-11-10 and #82 keep the newest Evaluator of each level they recorded. **Confidence: Verified.**
@@ -34,7 +34,7 @@ The three evaluator IDs stored on an Enrollment are not authorization boundaries
 | Staff Account | DOED, Evaluator, or Provincial Account. It normally uses email OTP after password verification. |
 | Invitation | A pending offer of an Evaluator or Provincial Officer account, held in its own `Invitations` row. No Account exists until the invitee accepts by choosing a username and password and giving their name and phone number. The link is single-use and expires 24 hours after it is sent; resend and email correction void earlier links (ADR-0015). |
 | Factory | External workplace Account subtype. It must be validated to log in. |
-| Enrollment | Annual participation data: workforce counts, declared standards and certificates, safety-officer contact, and three evaluator references. |
+| Enrollment | Annual participation data: workforce counts, declared standards and certificates, and safety-officer contact. Its three evaluator references are legacy and null on every new row. |
 | Fiscal Year | Half-open interval from October 1 00:00 to the next October 1 00:00 in Asia/Bangkok, pinned to UTC+7 in code and independent of the host timezone. Labelled by its ending Common Era year. |
 | Evaluation Period | The 31 days after the October 1 rollover (through 31 October, or `EVALUATION_PERIOD_END` when set). Every reviewer level may still save verdicts on the year that just ended, except hard rejects, and the nine staff lists default to it. When it ends, only DOED may write to that year. |
 | Cover | One assessment instance and the unit of scoring. Its current state is the latest CoverLog, resolved through the shared `src/service/coverStatus.ts` helpers (ADR-0010). |
@@ -65,7 +65,7 @@ Factory ── intended one Enrollment per Fiscal Year
 Factory ── at most one Award per Fiscal Year (database-enforced)
 Award ── zero or one Cover (none for a Prior Award or backfilled row)
 Enrollment ── intended zero or one Cover
-Enrollment ── stores Mental, DOH, and ODPC evaluator references
+Enrollment ── optional legacy Mental, DOH, and ODPC evaluator references (null since #82)
 Cover ── CoverLog history; latest ID is current Cover state
 Cover ── intended one Answer per Question
 Question ── one Category; zero or more Standards
@@ -77,8 +77,9 @@ Only the foreign-key portions are database-enforced. The following cardinalities
 - one Enrollment per Factory per fiscal year;
 - one Cover per Enrollment;
 - one Answer per Cover and Question;
-- one evaluator of each level per region;
 - one Account subtype matching its role.
+
+A region may have any number of Evaluators at each level, including none.
 
 See [database](database.md) and [technical debt](technical-debt.md).
 
