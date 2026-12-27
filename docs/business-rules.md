@@ -1,6 +1,6 @@
 # Business Rules
 
-This document records current executable behavior, verified on 2026-08-25 (ADR-0012) and re-checked on 2026-09-02 and 2026-11-11. Current code is authoritative when `CONTEXT.md` or an ADR disagrees; contradictions are identified in each affected rule.
+This document records current executable behavior, verified on 2026-08-25 (ADR-0012) and re-checked on 2026-09-02, 2026-11-11, and 2026-12-27. Current code is authoritative when `CONTEXT.md` or an ADR disagrees; contradictions are identified in each affected rule.
 
 Confidence labels: **Verified** is directly present in code/schema/tests; **Inferred** follows from observed behavior but lacks direct runtime confirmation; **Unknown** cannot be established from the repository alone.
 
@@ -35,7 +35,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 ### BR-03 — Development OTP bypass
 
 - **Rule:** Staff OTP may be bypassed only when `DEV_SKIP_OTP=true`, `COOKIE_SECURE=false`, a nonempty secret exists, and `x-dev-bypass` matches it with constant-time comparison.
-- **Implementation:** `authenticationService.isDevOtpBypass`; login route; `src/config.ts:81-83`; bypass tests.
+- **Implementation:** `authenticationService.isDevOtpBypass`; login route; `DEV_SKIP_OTP` and `DEV_BYPASS_SECRET` in `src/config.ts`; bypass tests.
 - **Inputs/conditions:** environment gates and header secret.
 - **Result:** same direct-login response/cookies as a non-OTP login, with a warning log.
 - **Edges/failure:** production-style `COOKIE_SECURE=true`, disabled flag, empty secret, absent/mismatched/length-mismatched header all fail closed. This exception is implemented/tested but absent from ADR-0002's main domain narrative.
@@ -100,7 +100,8 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 - **Failure behavior:** `403` with a distinct message per authority path.
 - **Risk of change:** High—governs who may alter a closed year.
 - **Confidence:** **Verified.** Evaluator authority: a DOED admin is modelled as a national ODPC
-  (`adminReviewerContext`), so the rule reduces to `level === "ODPC"`. Factory refusal and the evaluation-period
+  (`adminReviewerContext`), so closed-year authority needs both `level === "ODPC"` and
+  `scope.kind === "national"`. A regional ODPC Evaluator fails the second test. Factory refusal and the evaluation-period
   boundaries are asserted by isolated tests.
 - **Not attributable in the database.** Factory writes are **not** recorded with an
   acting identity. `CoverLogs.evaluator_id` is semantically an evaluator reference and a Factory is
@@ -115,8 +116,8 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
   permanently.
 - **Implementation:** none — expiry is evaluated at write time by `resolveWritableYear`. No sweep, no
   scheduled job, no persisted marker.
-- **Result:** the Cover stays readable by every role in scope, writable by DOED/ODPC without
-  deadline, and non-scorable exactly as any `in_progress` Cover already was
+- **Result:** the Cover stays readable by every role in scope, writable by DOED without
+  deadline and by Evaluators only until the evaluation period ends (BR-06a), and non-scorable exactly as any `in_progress` Cover already was
   (`SCORABLE_STATUSES`, unchanged).
 - **Edges/failure:** such Covers accumulate indefinitely and are indistinguishable from any other
   unfinished Cover. This is intended, not an oversight — `coverStatus` has three values and no
@@ -160,14 +161,14 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-09 — Evaluator references on Enrollment
 
-- **Rule:** Enrollment creation derives Factory region, queries evaluators there, and stores, per level (Mental, DOH, ODPC), the Evaluator with the greatest account id. Accounts of later-added Evaluators get greater ids, so a replacement is the one named on new enrollments. Existing Enrollments keep the Evaluators they recorded.
-- **Implementation:** `enrollService.create` at `src/service/enroll.ts:248-332`; `Evaluators`; seed data.
-- **Inputs/conditions:** valid Factory/region and expected evaluator levels.
-- **Result:** three evaluator foreign keys stored.
-- **Edges/failure:** only a nonempty overall list is checked; a missing level can throw. The DB does not ensure referenced level/region. Review authorization does not use these IDs.
-- **Failure behavior:** empty list 400; partial-level set likely unexpected 500.
-- **Risk of change:** High—assignment and review ownership.
-- **Confidence:** Code/seed **Verified**; live uniqueness **Unknown**.
+- **Rule:** Enrollment creation stores no Evaluator. `evalMentalId`, `evalDohId`, and `evalOdpcId` are null on every Enrollment created since #82 (2026-12-02), and no write path sets them later. Older Enrollments keep the ids they recorded.
+- **Implementation:** `enrollService.create`; the three nullable columns on `Enrolls`.
+- **Inputs/conditions:** the Factory's region must resolve from its province. Whether that region has any Evaluator does not matter.
+- **Result:** three null evaluator foreign keys. Staff Enrollment reads document them as nullable.
+- **Edges/failure:** review authorization never uses these ids. It compares the Evaluator's level and region with the Factory's current region (BR-17). On older rows the DB does not ensure that a referenced Evaluator has the matching level or region.
+- **Failure behavior:** a Factory whose region cannot be resolved gets 400 `invalid factory id`.
+- **Risk of change:** Medium—the columns are legacy data; whether to keep or drop them is an open decision.
+- **Confidence:** **Verified.** Integration tests assert that a new Enrollment leaves the ids empty.
 
 ### BR-10 — One Cover per Enrollment
 
@@ -185,7 +186,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 ### BR-11 — One Answer per Cover and Question
 
 - **Rule:** Save rejects an existing Cover/Question pair and atomically creates Answer plus initial `in_review` AnswerLog.
-- **Implementation:** `answerService.saveAnswer` at `src/service/answer.ts:14-212`; `Answers` schema.
+- **Implementation:** `answerService.saveAnswer` in `src/service/answer.ts`; `Answers` schema.
 - **Inputs/conditions:** Factory's current-fiscal Cover, existing Question, no detected pair.
 - **Result:** persisted Answer and state event.
 - **Edges/failure:** no unique constraint and no Cover-state guard. A missing Answer can be added while Cover is `in_review` or `finished`; concurrent duplicates are possible.
@@ -196,7 +197,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 ### BR-12 — Standard Question auto-credit
 
 - **Rule:** If any Question standard has a true Enrollment flag, choice is forced to `3`. Manual save/update/redo independently require (a) any relevant true flag and (b) any relevant certificate URL; current code does not require the URL to belong to the same standard whose flag is true. Submission auto-fill checks only for a relevant true flag and does not check certificate filenames.
-- **Implementation:** `answer.ts:62-122,246-305,451-523,743-780,822-891`.
+- **Implementation:** `answerService.saveAnswer`, `submit`, `update`, and `negotiate` in `src/service/answer.ts`.
 - **Inputs/conditions:** Question standards, matching Enrollment flag and filename.
 - **Result:** choice `3` with `in_review`, or `recommended` on accept.
 - **Edges/failure:** the independent `some()` checks can pair one standard's true flag with another relevant standard's URL. Submit can auto-credit without a certificate. The `accept` branch for a standard Question still forces `3` instead of the verdict, but it is unreachable: `negotiate` refuses every score change first (BR-15, ADR-0012). A later Enrollment standard change can diverge from the already-created Answer.
@@ -207,7 +208,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 ### BR-13 — Choice/evidence matrix
 
 - **Rule:** Initial non-standard `0`/`n/a` stores no evidence. For `special=3`, choice 1/2/3 requires the corresponding row's `_1` file. For every other special value, choice 1 requires row 1, choice 2 rows 1+2, and choice 3 rows 1+2+3. Extra `_2/_3` files are optional.
-- **Implementation:** `answer.ts:124-210,525-670,782-817,893-1035`; answer DTOs.
+- **Implementation:** `answerService.saveAnswer`, `update`, and `negotiate`; `src/service/answerFileRules.ts`; answer DTOs.
 - **Inputs/conditions:** effective choice, Question `special`, new/existing PDF files.
 - **Result:** validated filenames stored.
 - **Edges/failure:** on initial `0`/`n/a`, supplied files pass DTO validation but are silently ignored. `special=3` edit/redo clears non-selected groups. Other specials preserve all old groups even on lowering and offer no explicit delete operation. For non-special `0`/`n/a`, update/redo may preserve or upload evidence although initial create ignores it. MinIO changes happen before DB commit.
@@ -240,7 +241,7 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 ### BR-16 — Submission and re-submission
 
 - **Rule:** Submit requires latest Cover `in_progress`, auto-fills standard matches, requires Answer count equal Question count, and requires no latest AnswerLog `rejected`; it then appends Cover `in_review`.
-- **Implementation:** `answerService.submit` at `answer.ts:215-346`.
+- **Implementation:** `answerService.submit` in `src/service/answer.ts`.
 - **Inputs/conditions:** own current Cover, status, counts, latest logs.
 - **Result:** Cover enters review.
 - **Edges/failure:** count equality does not prove one Answer for every Question because duplicates are legal; duplicate-plus-missing can pass. Checks and CoverLog insert are not locked together against concurrent writers.
@@ -363,11 +364,11 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 ### BR-27 — Application-only invariants
 
-- **Rule:** Services attempt to enforce one Enrollment/year, one Cover/Enrollment, one Answer/Cover/Question, evaluator selection, evidence rules, and transition conventions.
+- **Rule:** Services attempt to enforce one Enrollment/year, one Cover/Enrollment, one Answer/Cover/Question, evidence rules, and transition conventions.
 - **Implementation:** service pre-checks; `src/drizzle/schema.ts`.
 - **Inputs/conditions:** normal single-request service paths.
 - **Result:** happy-path data usually follows domain expectations.
-- **Edges/failure:** the DB lacks corresponding uniqueness and checks for evaluator correctness, subtype exclusivity, location hierarchy, nonnegative workforce, N/A eligibility, flag/file parity, legal transitions, and actor references. Default isolation does not protect check-then-write races.
+- **Edges/failure:** the DB lacks corresponding uniqueness and checks for subtype exclusivity, location hierarchy, nonnegative workforce, N/A eligibility, flag/file parity, legal transitions, and actor references. Default isolation does not protect check-then-write races.
 - **Risk of change:** Very high—constraints require live-data audit and conflict handling.
 - **Confidence:** Repository schema **Verified**; live violations **Unknown**. See [database](database.md) and [technical debt](technical-debt.md).
 
@@ -445,4 +446,6 @@ Related references: [domain model](domain-model.md), [database](database.md), [a
 
 Current tests cover OTP flows, score arithmetic/report shape, Enrollment Cover-status filters, evaluator region/category reads, verdict payload/authorship behavior, finalize authorization/gates/outcomes, rejected evidence deletion, MinIO abort, DB finalize transaction, and email-job selection.
 
-Important rules without direct coverage include fiscal boundary/timezone, cardinality concurrency, Factory writes by Cover state, accepted-verdict provenance, Standard Question acceptance, N/A eligibility, workforce nonnegativity, false-standard-with-file, full Question set equality, repeat/concurrent finalize, empty Cover finalize, Grade special/boundary cases, presigned-file ownership, and refresh-token expiry verification. Evaluator and Provincial Officer detail-read region/province scoping (BR-05) and the provincial cover-review status gate/redaction (BR-28) gained integration coverage 2026-09-03.
+Fiscal boundaries and time zone, the evaluation period, closed-year writes, repeat finalize, and every Grade tier and boundary now have tests; see [Testing](testing.md).
+
+Important rules without direct coverage include cardinality concurrency, Factory writes by Cover state, accepted-verdict provenance, Standard Question acceptance, N/A eligibility, workforce nonnegativity, false-standard-with-file, full Question set equality, concurrent finalize, empty Cover finalize, presigned-file ownership, and refresh-token expiry verification. Evaluator and Provincial Officer detail-read region/province scoping (BR-05) and the provincial cover-review status gate/redaction (BR-28) gained integration coverage 2026-09-03.

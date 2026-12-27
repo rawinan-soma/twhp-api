@@ -1,6 +1,6 @@
 ---
-last_updated: 2026-08-20T04:31:23Z
-total_decisions: 10
+last_updated: 2026-12-27T00:00:00Z
+total_decisions: 14
 ---
 
 # Decision Index
@@ -17,6 +17,30 @@ Use this to find relevant prior decisions when working on related features.
 ---
 
 ## Decisions
+
+### ADR-14: Invitations Are Stored Separately from Accounts
+- **Status**: accepted, amended
+- **Path**: `docs/adr/0015-invitations-are-separate-from-accounts.md`
+- **Summary**: A pending Evaluator or Provincial Officer is an `Invitations` row. No account or profile row exists until the person accepts, so no account query needs a "pending" filter.
+- **Read when**: Working on staff invitations, acceptance, the staff list, or account creation
+
+### ADR-13: Consecutive Gold and the Gold Gate
+- **Status**: accepted, amended
+- **Path**: `docs/adr/0014-consec-gold-and-the-gold-gate.md`
+- **Summary**: The Grade ladder has five tiers. `gold` gates on `special == 1` only; `consec-gold` also needs every `special == 2` Question at full score and a gold-tier award three fiscal years earlier. A gold-tier award blocks enrolment for two fiscal years.
+- **Read when**: Working on grading, `Awards`, the enrolment lockout, or Prior Awards
+
+### ADR-12: Province-Scoped Read-Only Cover Review
+- **Status**: accepted
+- **Path**: `docs/adr/0013-province-scoped-read-only-cover-review.md`
+- **Summary**: A Provincial Officer reads Covers through the same `getAnswers` as reviewers. An `in_progress` Cover returns 404, and verdict fields are redacted while the Cover is `in_review`.
+- **Read when**: Working on Cover reads, reviewer scope, or anything under `provincialOfficers/**`
+
+### ADR-11: Score Changes Are Terminal
+- **Status**: accepted, amended; supersedes ADR-5 (`0006`) in full and part of `0004`
+- **Path**: `docs/adr/0012-score-changes-are-terminal.md`
+- **Summary**: `change_score` writes `recommended`, keeps the evidence, and gives the Factory no response. Only a hard reject returns the Cover and deletes files. Hard rejects are refused during the evaluation period.
+- **Read when**: Working on verdicts, finalize, negotiation, evidence deletion, or the evaluation period
 
 ### ADR-10: Paginate the Aggregate Root, Then Hydrate the Page
 - **Status**: accepted
@@ -59,7 +83,7 @@ Use this to find relevant prior decisions when working on related features.
 - **Read when**: Adding a new list endpoint and deciding whether to wrap it; wondering why nine endpoints differ from the rest of the API; considering wrapping or unwrapping any response; working on the location, question, or per-Cover answer reads, which deliberately stay bare arrays
 
 ### ADR-5: Delete Evidence Files on `change_score`, Not Just Hard Reject
-- **Status**: accepted
+- **Status**: superseded in full by ADR-11 (`docs/adr/0012-score-changes-are-terminal.md`)
 - **Date**: 2026-07-07
 - **Bolt**: 023-change-score-file-deletion (change-score-file-deletion)
 - **Path**: `docs/adr/0006-delete-files-on-change-score.md` (this project's authoritative ADR log; kept in `docs/adr/` per existing convention rather than the bolt folder)

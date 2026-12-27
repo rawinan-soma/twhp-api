@@ -1,6 +1,6 @@
 # Database and persistence
 
-This guide documents the persistence model implemented by the current source and configuration, verified on 2026-08-25, re-checked on 2026-09-02, and re-checked against `src/drizzle/schema.ts` on 2026-11-11 at `f194141`. Where older requirements or prose disagree with the code, current code/schema is described as behavior and the disagreement is recorded under [Documentation conflicts](#documentation-conflicts).
+This guide documents the persistence model implemented by the current source and configuration, verified on 2026-08-25, re-checked on 2026-09-02, and re-checked against `src/drizzle/schema.ts` on 2026-12-27 at `378767d`. Where older requirements or prose disagree with the code, current code/schema is described as behavior and the disagreement is recorded under [Documentation conflicts](#documentation-conflicts).
 
 Related guides:
 
@@ -19,9 +19,9 @@ This is not a live-database inventory. `DATABASE_URL` was absent from the audit 
 
 ## Persistence overview
 
-**Verified.** PostgreSQL is the relational source of truth. Redis holds transient OTP/password-reset data and BullMQ state; an S3-compatible object store holds evidence objects. Compose has run RustFS for that store since 2026-11-09, under the service name `minio` and through the `minio` client, so "MinIO" below means that store. PostgreSQL stores only UUID object filenames. The application uses `drizzle-orm/node-postgres` through `db` in `src/drizzle/index.ts:1-4` and a single schema file, `src/drizzle/schema.ts`. TypeBox select/insert/update schemas are derived from the Drizzle tables in `src/schema/index.ts:1-87`.
+**Verified.** PostgreSQL is the relational source of truth. Redis holds transient OTP/password-reset data and BullMQ state; an S3-compatible object store holds evidence objects. Compose has run RustFS for that store since 2026-11-09, under the service name `minio` and through the `minio` client, so "MinIO" below means that store. PostgreSQL stores only UUID object filenames. The application uses `drizzle-orm/node-postgres` through `db` in `src/drizzle/index.ts` and a single schema file, `src/drizzle/schema.ts`. TypeBox select/insert/update schemas are derived from the Drizzle tables in `src/schema/index.ts`.
 
-The schema contains 16 tables and 8 PostgreSQL enums. Scores are calculated on demand; the Grade is stored in `Awards` at finalize (`docs/adr/0001-score-calculated-on-demand.md:9-22`, `src/service/score.ts:createScoreService`). Current Cover and Answer state is derived by “latest log wins,” ordered by descending serial `id`, not timestamp (`src/service/coverStatus.ts` for Covers; the `selectDistinctOn` reads in `src/service/evaluator-review.ts` and `src/service/answer.ts` for Answers).
+The schema contains 16 tables and 8 PostgreSQL enums. Scores are calculated on demand; the Grade is stored in `Awards` at finalize (`docs/adr/0001-score-calculated-on-demand.md`, `src/service/score.ts:createScoreService`). Current Cover and Answer state is derived by “latest log wins,” ordered by descending serial `id`, not timestamp (`src/service/coverStatus.ts` for Covers; the `selectDistinctOn` reads in `src/service/evaluator-review.ts` and `src/service/answer.ts` for Answers).
 
 ```mermaid
 erDiagram
@@ -117,18 +117,18 @@ The diagram shows physical FK cardinality, not intended business cardinality. Th
 
 All are **Verified** in `src/drizzle/schema.ts`.
 
-| Symbol / database type | Values | Evidence |
-|---|---|---|
-| `evaluatorLevels` / `EvaluatorLevels` | `Mental`, `DOH`, `ODPC` | line 17 |
-| `roles` / `Roles` | `Factory`, `Provincial`, `Evaluator`, `DOED` | line 18 |
-| `coverStatus` / `coverStatus` | `finished`, `in_progress`, `in_review` | line 327 |
-| `answerStatus` / `answerStatus` | `finished`, `in_review`, `recommended`, `rejected` | lines 328-333 |
-| `questionCategories` / `QuestionCategories` | `Collaborate`, `Disease`, `Safety`, `Mental`, `Outcome` | lines 388-394 |
-| `standardTypes` / `StandardTypes` | `standardHC`, `standardSAN`, `standardSANPlus`, `standardWellness`, `standardSafety`, `standardTIS18001`, `standardISO45001`, `standardISO14001`, `standardZero`, `standard5S`, `standardHAS` | lines 396-409 |
-| `choices` / `Choices` | `0`, `1`, `2`, `3`, `n/a` | line 423 |
-| `grades` / `Grades` | `consec-gold`, `gold`, `silver`, `certificate`, `joined` | line 336, values from `src/drizzle/grades.ts` |
+| Symbol / database type | Values |
+|---|---|
+| `evaluatorLevels` / `EvaluatorLevels` | `Mental`, `DOH`, `ODPC` |
+| `roles` / `Roles` | `Factory`, `Provincial`, `Evaluator`, `DOED` |
+| `coverStatus` / `coverStatus` | `finished`, `in_progress`, `in_review` |
+| `answerStatus` / `answerStatus` | `finished`, `in_review`, `recommended`, `rejected` |
+| `questionCategories` / `QuestionCategories` | `Collaborate`, `Disease`, `Safety`, `Mental`, `Outcome` |
+| `standardTypes` / `StandardTypes` | `standardHC`, `standardSAN`, `standardSANPlus`, `standardWellness`, `standardSafety`, `standardTIS18001`, `standardISO45001`, `standardISO14001`, `standardZero`, `standard5S`, `standardHAS` |
+| `choices` / `Choices` | `0`, `1`, `2`, `3`, `n/a` |
+| `grades` / `Grades` | `consec-gold`, `gold`, `silver`, `certificate`, `joined` (from `src/drizzle/grades.ts`) |
 
-Several database type names are quoted/mixed-case, so raw SQL must quote them exactly. `AnswerLogs.verdict_choice` physically permits `n/a` because it uses `Choices`; the verdict API restricts score changes to `0`-`3` (`src/schema/evaluator-review.ts:77-85`). That narrower rule is application-only.
+Several database type names are quoted/mixed-case, so raw SQL must quote them exactly. `AnswerLogs.verdict_choice` physically permits `n/a` because it uses `Choices`; the verdict API restricts score changes to `0`-`3` (`src/schema/evaluator-review.ts`). That narrower rule is application-only.
 
 ## Model catalog
 
@@ -136,7 +136,7 @@ Unless stated otherwise, columns are `NOT NULL`; columns marked `NULL` have no d
 
 ### Accounts
 
-`Accounts` is defined at `src/drizzle/schema.ts:232-250`.
+`Accounts` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK, sequence default.
 - `username text` — unique index `Accounts_username_key`.
@@ -150,7 +150,7 @@ Unless stated otherwise, columns are `NOT NULL`; columns marked `NULL` have no d
 
 ### Factories
 
-`Factories` is defined at `src/drizzle/schema.ts:91-128`.
+`Factories` is defined at `src/drizzle/schema.ts`.
 
 - `account_id int` — PK and FK to `Accounts.id`; update/delete cascade.
 - Required: `factory_type`, Thai/English names, TSIC code, address number, zipcode, phone.
@@ -162,7 +162,7 @@ The three independent location FKs do not guarantee that the subdistrict belongs
 
 ### Evaluators
 
-`Evaluators` is defined at `src/drizzle/schema.ts:20-34`.
+`Evaluators` is defined at `src/drizzle/schema.ts`.
 
 - `account_id int` — PK and FK to `Accounts.id`; update/delete cascade.
 - `level EvaluatorLevels`, `first_name`, `last_name`, `region int`, `phone_number`.
@@ -172,7 +172,7 @@ No unique constraint ensures one Evaluator per `(region, level)`, and none is in
 
 ### AdminsDoed
 
-`AdminsDoed` is defined at `src/drizzle/schema.ts:130-150`.
+`AdminsDoed` is defined at `src/drizzle/schema.ts`.
 
 - `account_id int` — PK and FK to `Accounts.id`; update/delete cascade.
 - `first_name`, `last_name`, `phone_number`.
@@ -180,7 +180,7 @@ No unique constraint ensures one Evaluator per `(region, level)`, and none is in
 
 ### ProvincialOfficers
 
-`ProvincialOfficers` is defined at `src/drizzle/schema.ts:252-279`.
+`ProvincialOfficers` is defined at `src/drizzle/schema.ts`.
 
 - `account_id int` — PK and FK to `Accounts.id`; update cascade, delete restrict.
 - `first_name`, `last_name`, `phone_number`.
@@ -190,7 +190,7 @@ No unique constraint ensures one Evaluator per `(region, level)`, and none is in
 
 ### Invitations
 
-`Invitations` is defined at `src/drizzle/schema.ts:281-303`. It holds pending Invitations for Evaluators and Provincial Officers only. Acceptance and cancel delete the row. Resend replaces `token_hash` and `expires_at`, and email correction also replaces `email`. The staff list derives `pending` or `expired` from `expires_at`; no status column exists (ADR-0015).
+`Invitations` is defined at `src/drizzle/schema.ts`. It holds pending Invitations for Evaluators and Provincial Officers only. Acceptance and cancel delete the row. Resend replaces `token_hash` and `expires_at`, and email correction also replaces `email`. The staff list derives `pending` or `expired` from `expires_at`; no status column exists (ADR-0015).
 
 - `id serial` — PK.
 - `email text` — unique, stored lowercase.
@@ -204,7 +204,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 
 ### Provinces
 
-`Provinces` is defined at `src/drizzle/schema.ts:36-49`.
+`Provinces` is defined at `src/drizzle/schema.ts`.
 
 - `province_id int` — PK.
 - `name_th text`, `health_region int`.
@@ -212,7 +212,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 
 ### Districts
 
-`Districts` is defined at `src/drizzle/schema.ts:51-69`.
+`Districts` is defined at `src/drizzle/schema.ts`.
 
 - `district_id int` — PK.
 - `province_id` — FK to `Provinces`; update cascade, delete restrict.
@@ -221,7 +221,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 
 ### Subdistricts
 
-`Subdistricts` is defined at `src/drizzle/schema.ts:71-89`.
+`Subdistricts` is defined at `src/drizzle/schema.ts`.
 
 - `subdistrict_id int` — PK.
 - `district_id` — FK to `Districts`; update cascade, delete restrict.
@@ -230,7 +230,7 @@ Production does not run `db:push`, so the table is created by `deploy/production
 
 ### Enrolls
 
-`Enrolls` is defined at `src/drizzle/schema.ts:152-230`.
+`Enrolls` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK.
 - `enroll_date timestamp(3) DEFAULT CURRENT_TIMESTAMP`.
@@ -246,7 +246,7 @@ There is no uniqueness on Factory/date and no constraint proving evaluator level
 
 ### Covers
 
-`Covers` is defined at `src/drizzle/schema.ts:305-316`.
+`Covers` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK.
 - `enroll_id` — FK to `Enrolls.id`; update/delete cascade.
@@ -256,7 +256,7 @@ There is no unique constraint on `enroll_id`.
 
 ### Awards
 
-`Awards` (`src/drizzle/schema.ts:338-372`) is the permanent record of what each factory has won. It is written by finalize (ADR-0001, amended), by the manual backfill SQL, and by DOED approval of a Factory that has Prior Awards (ADR-0014, amended 2026-11-10).
+`Awards` (`src/drizzle/schema.ts`) is the permanent record of what each factory has won. It is written by finalize (ADR-0001, amended), by the manual backfill SQL, and by DOED approval of a Factory that has Prior Awards (ADR-0014, amended 2026-11-10).
 
 - `id serial` — PK.
 - `factory_id` — FK to `Factories.account_id`; delete `RESTRICT`, update cascade.
@@ -271,7 +271,7 @@ Finalize inserts the row in the same transaction as the `finished` `CoverLogs` r
 
 ### CoverLogs
 
-`CoverLogs` is defined at `src/drizzle/schema.ts:374-384`.
+`CoverLogs` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK and event ordering key.
 - `cover_id` — FK to `Covers.id`; delete `NO ACTION`, update action unspecified/`NO ACTION`.
@@ -281,7 +281,7 @@ Finalize inserts the row in the same transaction as the `finished` `CoverLogs` r
 
 ### Questions
 
-`Questions` is defined at `src/drizzle/schema.ts:409-419`.
+`Questions` is defined at `src/drizzle/schema.ts`.
 
 - `id int` — manually assigned PK.
 - `category QuestionCategories`, `question_text`.
@@ -293,7 +293,7 @@ No checks constrain `special` or the relationship between `choice_na` and permit
 
 ### Answers
 
-`Answers` is defined at `src/drizzle/schema.ts:423-441`.
+`Answers` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK.
 - `question_id` — FK to `Questions.id`; delete `NO ACTION`.
@@ -305,7 +305,7 @@ There is no unique constraint on `(cover_id, question_id)`.
 
 ### AnswerLogs
 
-`AnswerLogs` is defined at `src/drizzle/schema.ts:443-455`.
+`AnswerLogs` is defined at `src/drizzle/schema.ts`.
 
 - `id serial` — PK and event ordering key.
 - `answer_id` — FK to `Answers.id`; delete restrict.
@@ -319,30 +319,30 @@ There is no unique constraint on `(cover_id, question_id)`.
 
 ### Development and staging
 
-**Verified.** `package.json:12-13` defines:
+**Verified.** `package.json` defines:
 
 ```bash
 bun run db:push   # bunx drizzle-kit push
 bun run db:seed   # bun src/drizzle/seed.ts
 ```
 
-The audited local versions were Bun `1.3.6`, drizzle-kit `0.31.10`, and drizzle-orm `0.45.1`. `drizzle.config.ts:4-10` points at `src/drizzle/schema.ts`, PostgreSQL dialect, output `src/core/drizzle/generated`, and `process.env.DATABASE_URL`. No generated directory or SQL migrations were found.
+The audited local versions were Bun `1.3.6`, drizzle-kit `0.31.10`, and drizzle-orm `0.45.1`. `drizzle.config.ts` points at `src/drizzle/schema.ts`, PostgreSQL dialect, output `src/core/drizzle/generated`, and `process.env.DATABASE_URL`. No generated directory or SQL migrations were found.
 
-`docker-compose.yaml:3-19` runs `db:push && db:seed` in the dev/staging `migrate-dev` one-shot before API startup. The staging server overrides that one-shot to a no-op (`deploy/staging/compose.staging.yml`), so on staging a schema change is applied explicitly with `make -C deploy/staging migrate`, which runs `db:push` only. PostgreSQL is `postgres:17-alpine`, persisted in `postgres_data`, exposed on host port 5433 (`docker-compose.yaml:144-162`).
+`docker-compose.yaml` runs `db:push && db:seed` in the dev/staging `migrate-dev` one-shot before API startup. The staging server overrides that one-shot to a no-op (`deploy/staging/compose.staging.yml`), so on staging a schema change is applied explicitly with `make -C deploy/staging migrate`, which runs `db:push` only. PostgreSQL is `postgres:17-alpine`, persisted in `postgres_data`, exposed on host port 5433 (`docker-compose.yaml`).
 
 `db:push` converges state rather than preserving an auditable migration history. Reviewable ordered DDL, rollback, and repeatable production promotion are absent.
 
 ### Production
 
-**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml:59-71`). The production schema artifacts are one-time hand-run scripts: `deploy/production/invitations.sql` creates `Invitations`, `deploy/production/awards-consecutive-years.sql` adds `Awards.consecutive_years`, and `deploy/production/enroll-evaluators-nullable.sql` drops `NOT NULL` from the three `Enrolls` evaluator ids (#82). `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
+**Verified repository behavior.** `migrate-prod` only echoes `do not migrate in production, import csv directly`; it performs no migration or import (`docker-compose.yaml`). The production schema artifacts are one-time hand-run scripts: `deploy/production/invitations.sql` creates `Invitations`, `deploy/production/awards-consecutive-years.sql` adds `Awards.consecutive_years`, `deploy/production/enroll-evaluators-nullable.sql` drops `NOT NULL` from the three `Enrolls` evaluator ids (#82), and `deploy/production/invitations-drop-personal-details.sql` deletes pending Invitations and drops their name and phone columns (#89). `deploy/production/` also holds the release tooling: `fit-check.ts` refuses a release whose image needs a table, column, or enum value missing from the live database, and `backup.sh` writes a verified `pg_dump` first. No general production import script, migration history, or schema runbook was found.
 
 **Unknown / Requires Organizational Knowledge.** The actual production schema/import process, approval gate, restore procedure, and full drift verification (`fit-check.ts` does not compare types, constraints, or indexes) are unknown. See [Deployment](./deployment.md) for other operational unknowns. Do not infer that production is provisioned by Compose.
 
 ### Connection configuration
 
-Runtime `db` uses `drizzle(env.DATABASE_URL)` with node-postgres (`src/drizzle/index.ts:1-4`). Seeding separately creates a `pg.Pool`, passes the schema to Drizzle, and closes the pool (`src/drizzle/seed.ts:14-22,287-294`). Pool size, timeouts, SSL, application name, and transaction isolation are not explicitly configured; exact behavior depends on defaults and `DATABASE_URL`.
+Runtime `db` uses `drizzle(env.DATABASE_URL)` with node-postgres (`src/drizzle/index.ts`). Seeding separately creates a `pg.Pool`, passes the schema to Drizzle, and closes the pool (`src/drizzle/seed.ts`). Pool size, timeouts, SSL, application name, and transaction isolation are not explicitly configured; exact behavior depends on defaults and `DATABASE_URL`.
 
-**Tooling full-environment coupling.** `drizzle.config.ts:2` imports `env` but uses `process.env.DATABASE_URL` directly. Importing `env` eagerly validates every required API, Redis, SMTP, frontend, and MinIO variable (`src/config.ts:59-109`). Therefore `db:push` can fail because an unrelated non-database variable is absent. This is current behavior, not a documented requirement.
+**Tooling full-environment coupling.** `drizzle.config.ts` imports `env` but uses `process.env.DATABASE_URL` directly. Importing `env` eagerly validates every required API, Redis, SMTP, frontend, and MinIO variable (`src/config.ts`). Therefore `db:push` can fail because an unrelated non-database variable is absent. This is current behavior, not a documented requirement.
 
 ### Live-environment unknowns
 
@@ -358,7 +358,7 @@ Environment values were intentionally not reproduced during the audit.
 
 ## Seed data
 
-**Verified.** `src/drizzle/seed.ts:24-282` seeds in FK order: Provinces, Districts, Subdistricts (batches of 1,000), Provincial accounts/profiles, Evaluator accounts/profiles, one fixed DOED admin, and Questions. Most writes upsert by PK/username. There is no global transaction, so failure can leave partial refresh state.
+**Verified.** `src/drizzle/seed.ts` seeds in FK order: Provinces, Districts, Subdistricts (batches of 1,000), Provincial accounts/profiles, Evaluator accounts/profiles, one fixed DOED admin, Questions, and the [test factories](#test-factories). Most writes upsert by PK/username. There is no global transaction, so failure can leave partial refresh state.
 
 | Dataset | Static validation |
 |---|---|
@@ -371,8 +371,8 @@ Environment values were intentionally not reproduced during the audit.
 
 Seed risks:
 
-- Reruns re-hash and overwrite every seeded staff password (`src/drizzle/seed.ts:110-130,158-179`).
-- A fixed development admin credential is embedded in source (`:205-244`); seeding deletes another account that owns its email before upsert. This is unsuitable for production.
+- Reruns re-hash and overwrite every seeded staff password (`src/drizzle/seed.ts`).
+- A fixed development admin credential is embedded in source (`src/drizzle/seed.ts`); seeding deletes another account that owns its email before upsert. This is unsuitable for production.
 - Username is the upsert target while email is independently unique, so cross-swapped values can conflict.
 - Provincial/Evaluator account and subtype writes are not one transaction.
 - Removing a record from a seed file does not remove the existing database row; seeding is not an exact mirror.
@@ -396,16 +396,16 @@ The seed checks each finished factory's choices with `computeGrade` and fails if
 
 Verified atomic database units include:
 
-- Account + Factory registration (`src/service/factory.ts:register`, lines 147-170).
-- Admin profile + Account update (`src/service/admin.ts:editAdminData`, lines 34-42).
-- Factory fields, location + Account update (`src/service/factory.ts:update`, lines 395-403).
-- Cover + initial CoverLog (`src/service/cover.ts:create`, lines 40-44).
+- Account + Factory registration (`src/service/factory.ts:register`).
+- Admin profile + Account update (`src/service/admin.ts:editAdminData`).
+- Factory fields, location + Account update (`src/service/factory.ts:update`).
+- Cover + initial CoverLog (`src/service/cover.ts:create`).
 - Answer insert/update + AnswerLog append (`src/service/answer.ts:saveAnswer`, `update`, `negotiate`).
 - First-password Account/profile updates (`src/service/authentication.ts:editFirstPassword`).
 - Factory approval + Prior Award inserts, with the Factory row locked `FOR UPDATE` (`src/service/admin.ts:approveFactoryRegister`).
 - Invitation acceptance: Invitation delete (the claim) + Account insert + Evaluator or ProvincialOfficer insert (`src/service/invitation.ts:acceptInvitation`).
 - The staff list reads Invitations, Evaluators, and Provincial Officers in one read-only `REPEATABLE READ` transaction (`src/service/staff.ts:list`).
-- Finalize promotions, settled-choice writes, file-column clearing, standard un-claims, CoverLog append, and the `Awards` insert (`src/service/evaluator-review.ts:finalize`, lines 760-841).
+- Finalize promotions, settled-choice writes, file-column clearing, standard un-claims, CoverLog append, and the `Awards` insert (`src/service/evaluator-review.ts:finalize`).
 
 PostgreSQL and MinIO cannot be one transaction:
 
@@ -413,13 +413,13 @@ PostgreSQL and MinIO cannot be one transaction:
 - Enrollment/Answer updates delete old objects and upload replacements before the database update. A database failure can leave missing referenced objects or orphan new objects (`src/service/enroll.ts:updateEnroll`, `src/service/answer.ts:update`, `negotiate`).
 - Finalize strictly deletes objects before its database transaction. A deletion failure stops the transition, but a later database failure leaves files gone while old filenames/state remain (`src/service/evaluator-review.ts:finalize`).
 
-No outbox, compensating cleanup, reconciliation job, object versioning, request idempotency key, row lock, serializable transaction, or optimistic version was found.
+No outbox, compensating cleanup, reconciliation job, object versioning, request idempotency key, serializable transaction, or optimistic version was found. The only row lock is the `FOR UPDATE` in Factory approval listed above.
 
 ## Dates, fiscal years, and timezone
 
 ### Current behavior
 
-All persisted timestamps except one use PostgreSQL `timestamp(3)` **without time zone**, Drizzle string mode, and `CURRENT_TIMESTAMP`: `Enrolls.enroll_date`, `Covers.enroll_date`, `Awards.awarded_at`, `CoverLogs.updated_at`, and `AnswerLogs.updated_at` (`src/drizzle/schema.ts:156-158,313-315,356-358,380-382,451-453`). The exception is `Invitations.expires_at`, a `timestamptz` in Drizzle date mode, set and compared with the database `now()` (`src/drizzle/schema.ts:294`). Latest state is ordered by log `id`, avoiding timestamp-tie ambiguity.
+All persisted timestamps except one use PostgreSQL `timestamp(3)` **without time zone**, Drizzle string mode, and `CURRENT_TIMESTAMP`: `Enrolls.enroll_date`, `Covers.enroll_date`, `Awards.awarded_at`, `CoverLogs.updated_at`, and `AnswerLogs.updated_at` (`src/drizzle/schema.ts`). The exception is `Invitations.expires_at`, a `timestamptz` in Drizzle date mode, set and compared with the database `now()` (`src/drizzle/schema.ts`). Latest state is ordered by log `id`, avoiding timestamp-tie ambiguity.
 
 `utilities().getFiscalYear(fiscalYear?)` constructs the October 1 00:00 boundaries against a **fixed UTC+7 offset**, not host-local dates, then callers compare ISO UTC strings against the timezone-less column. The FY2026 start therefore serialises to `2025-09-30T17:00:00.000Z` regardless of where the process runs. API/worker Compose services set `TZ=Asia/Bangkok`, and the PostgreSQL container does not set `TZ` — but the resolver no longer depends on either.
 
@@ -459,7 +459,7 @@ This is **Inferred risk** with **Unknown live configuration**, not proof that cu
 
 ### Declared indexes
 
-**Verified.** Only PK indexes, unique Account username/email indexes, several redundant explicit PK unique indexes, and the unique constraints on `Invitations` (`email`, `token_hash`) and `Awards` (`(factory_id, fiscal_year)`, `cover_id`) are declared. No secondary indexes exist in the Drizzle schema for FK, latest-log, status, or date query columns (`src/drizzle/schema.ts`, `uniqueIndex` at lines 44,64,84,145,234,249-254,280).
+**Verified.** Only PK indexes, unique Account username/email indexes, several redundant explicit PK unique indexes, and the unique constraints on `Invitations` (`email`, `token_hash`) and `Awards` (`(factory_id, fiscal_year)`, `cover_id`) are declared. No secondary indexes exist in the Drizzle schema for FK, latest-log, status, or date query columns (`src/drizzle/schema.ts`, `uniqueIndex` calls).
 
 Candidate indexes, to validate against live `EXPLAIN (ANALYZE, BUFFERS)`:
 
@@ -517,18 +517,18 @@ Two finalizers can read the same state, append duplicate promotion AnswerLogs, a
 Verified strengths:
 
 - Base DTOs derive from Drizzle tables (`src/schema/index.ts`).
-- `StandardKeySchema` has a compile-time two-way equality guard against `standardTypes` (`src/schema/evaluator-review.ts:31-53`).
+- `StandardKeySchema` has a compile-time two-way equality guard against `standardTypes` (`src/schema/evaluator-review.ts`).
 - Multipart DTOs convert uploaded files into persisted filenames rather than accepting public URLs.
 
 Verified weak spots:
 
-- Create Enroll accepts an unrestricted optional safety-officer email, while update requires email format (`src/schema/enroll.ts:60,116`); the database stores nullable text.
-- Employee fields use `t.Numeric()` without nonnegative constraints (`src/schema/enroll.ts:24-44,80-100`).
-- Evaluator Answer view and Score cover status use broad strings rather than enum unions (`src/schema/evaluator-review.ts:5-24`, `src/schema/score.ts:17-23`).
+- Create Enroll accepts an unrestricted optional safety-officer email, while update requires email format (`src/schema/enroll.ts`); the database stores nullable text.
+- Employee fields use `t.Numeric()` without nonnegative constraints (`src/schema/enroll.ts`).
+- Evaluator Answer view and Score cover status use broad strings rather than enum unions (`src/schema/evaluator-review.ts`, `src/schema/score.ts`).
 - `AnswerLogs.verdict_choice` physically accepts `n/a`; verdict DTOs do not.
-- Generated JSON schemas and separate multipart schemas can drift (`src/schema/answer.ts:7`, `src/schema/enroll.ts:15-22`).
-- The Factory Answers route omits `"cover_id"` from a generated schema whose TypeScript property is `coverId`; the apparent omit is ineffective (`src/routes/factories/assessments/index.ts:84-101`).
-- `Covers.startDate` maps to physical column `enroll_date` (`src/drizzle/schema.ts:313`).
+- Generated JSON schemas and separate multipart schemas can drift (`src/schema/answer.ts`, `src/schema/enroll.ts`).
+- The Factory Answers route omits `"cover_id"` from a generated schema whose TypeScript property is `coverId`; the apparent omit is ineffective (`src/routes/factories/assessments/index.ts`).
+- `Covers.startDate` maps to physical column `enroll_date` (`src/drizzle/schema.ts`).
 
 ## Documentation conflicts
 
@@ -536,11 +536,11 @@ Current source/schema above is authoritative behavior. These older statements ar
 
 ### Finalize concurrency
 
-`CONTEXT.md` (Evaluator Verdict and the evaluation-flow reading notes) and ADR-0005 (`docs/adr/0005-per-answer-verdict-save.md:14,43,51`) claim a single-finalizer/no-cover-race model. `memory-bank/intents/004-admin-as-evaluator/requirements.md:198` admits admin/ODPC concurrency but claims the second call hits an already-finalized guard. The current `finalize` implementation has no such guard, lock, or idempotency. **Confidence: High. Decision required:** accept/document duplicate finalization semantics or implement explicit concurrency control.
+`CONTEXT.md` (Evaluator Verdict and the evaluation-flow reading notes) and ADR-0005 (`docs/adr/0005-per-answer-verdict-save.md`) claim a single-finalizer/no-cover-race model. `memory-bank/intents/004-admin-as-evaluator/requirements.md` admits admin/ODPC concurrency but claims the second call hits an already-finalized guard. The current `finalize` implementation has no such guard, lock, or idempotency. **Confidence: High. Decision required:** accept/document duplicate finalization semantics or implement explicit concurrency control.
 
 ### Cardinality guarantees
 
-`CONTEXT.md` (Cover) and `memory-bank/intents/009-review-standard-files/requirements.md:119` describe one-assessment cardinalities as guaranteed. The schema has no uniqueness for one Enroll/fiscal year, `Covers.enroll_id`, or `(Answers.cover_id, Answers.question_id)`. **Confidence: High. Decision required:** confirm durable cardinalities and model them in PostgreSQL.
+`CONTEXT.md` (Cover) and `memory-bank/intents/009-review-standard-files/requirements.md` describe one-assessment cardinalities as guaranteed. The schema has no uniqueness for one Enroll/fiscal year, `Covers.enroll_id`, or `(Answers.cover_id, Answers.question_id)`. **Confidence: High. Decision required:** confirm durable cardinalities and model them in PostgreSQL.
 
 ### Verdict Cover-state guard
 
@@ -556,11 +556,11 @@ Current source/schema above is authoritative behavior. These older statements ar
 
 ### Historical batch requirements
 
-Intent 003 and portions of intent 004 specify atomic batch verdicts. ADR-0005 explicitly supersedes that mechanism (`docs/adr/0005-per-answer-verdict-save.md:3-5`); current routes implement per-Answer save plus separate finalize. Historical memory-bank requirements are not current behavior.
+Intent 003 and portions of intent 004 specify atomic batch verdicts. ADR-0005 explicitly supersedes that mechanism (`docs/adr/0005-per-answer-verdict-save.md`); current routes implement per-Answer save plus separate finalize. Historical memory-bank requirements are not current behavior.
 
 ### Production migration/import
 
-AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and three hand-run schema scripts, `invitations.sql`, `awards-consecutive-years.sql`, and `enroll-evaluators-nullable.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
+AGENTS/CLAUDE say production data is imported directly, but Compose only echoes. Since 2026-11-09 the repository has `deploy/production/` (release, `fit-check.ts` schema fit check, verified `pg_dump` backup, rollback) and four hand-run schema scripts, `invitations.sql`, `awards-consecutive-years.sql`, `enroll-evaluators-nullable.sql`, and `invitations-drop-personal-details.sql`; it still has no general production schema/data migration procedure. That absence is **Verified**; actual operations are **Unknown / Requires Organizational Knowledge**.
 
 ### Drizzle full-env coupling
 
@@ -573,9 +573,9 @@ These items are also tracked in [Technical debt](./technical-debt.md):
 1. Enforce confirmed uniqueness for Answer, Cover, and fiscal-year Enrollment cardinalities.
 2. Make verdict/finalize concurrency explicit with state checks and locking, optimistic versioning, serializable isolation, or idempotency.
 3. Add and live-validate latest-log, FK, and fiscal-date indexes.
-4. Establish one timestamp/timezone policy and Bangkok fiscal-boundary tests.
+4. Establish one timestamp/timezone policy. Bangkok fiscal-boundary tests already exist (`src/utils.fiscal-year.test.ts`).
 5. Define production schema/import, backup, rollback, and drift-verification procedures.
-6. Add database constraints for high-value numeric, hierarchy, assignment, and log-semantic rules.
+6. Add database constraints for high-value numeric, hierarchy, and log-semantic rules.
 7. Add MinIO/PostgreSQL compensation or reconciliation.
 8. Tighten DTO enum, email, and numeric constraints.
 

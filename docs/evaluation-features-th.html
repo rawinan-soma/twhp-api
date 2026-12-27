@@ -146,7 +146,7 @@
 <div class="wrap">
 
   <h1>ระบบการประเมิน Cover — API Reference (ภาษาไทย)</h1>
-  <p class="sub">การตรวจประเมินแบบลำดับชั้น โดยมี ODPC เป็นผู้ตัดสินสุดท้าย · อ้างอิง <code>CONTEXT.md</code>, ADR-0003, ADR-0004, ADR-3 (admin) · อัปเดต bolt-006 ถึง bolt-012</p>
+  <p class="sub">การตรวจประเมินแบบลำดับชั้น โดยมี ODPC เป็นผู้ตัดสินสุดท้าย · อ้างอิง <code>CONTEXT.md</code>, ADR-0005, ADR-0012, ADR-0013, ADR-0014 · ตรวจกับโค้ดเมื่อ 2026-12-27</p>
 
   <!-- ─── 1. ROLES ─── -->
   <h2><span class="n">1</span>ผู้ประเมินและการแบ่งหมวด</h2>
@@ -160,27 +160,39 @@
     <div class="card doh">
       <h3><span class="tag doh">DOH</span> Tier-1</h3>
       <p>หมวด: <strong>Disease</strong>, <strong>Safety</strong></p>
-      <p>ตัดสินได้เฉพาะหมวดของตน · ไม่จบกระบวนการ — แก้ไขผลของตนเองได้ขณะ Cover ยัง <code>in_review</code></p>
+      <p>ตัดสินได้เฉพาะหมวดของตน · ไม่จบกระบวนการ — แก้ไขผลของตนเองได้จนกว่าคำตอบจะ <code>finished</code></p>
     </div>
     <div class="card odpc">
       <h3><span class="tag odpc">ODPC</span> Finalizer</h3>
       <p>หมวดหลัก: <strong>Collaborate</strong>, <strong>Outcome</strong></p>
-      <p><strong>อำนาจเหนือทุกหมวด</strong> — แก้ผลที่ยังไม่ <code>finished</code> ได้ · เป็น<strong>ผู้เดียวที่ปิดงาน</strong> (เขียน coverLogs + คำนวณเกรด + ส่งอีเมล)</p>
+      <p><strong>อำนาจเหนือทุกหมวด</strong> — แก้ผลที่ยังไม่ <code>finished</code> ได้ · เป็น<strong>ผู้เดียวที่ปิดงาน</strong> (เขียน coverLogs + คำนวณและเก็บเกรด + ส่งอีเมล)</p>
     </div>
     <div class="card" style="border-top:4px solid var(--ink);">
       <h3><span class="tag" style="background:var(--ink);">Admin</span> DOED</h3>
       <p>ทำหน้าที่เป็น <strong>ODPC ระดับประเทศ</strong></p>
-      <p>อำนาจเท่า ODPC ทุกประการ แต่<strong>ไม่จำกัด <code>region</code></strong> — เข้าถึงและปิดงาน Cover ได้ทุกเขต ผ่าน <code>/admins/covers/*</code></p>
+      <p>อำนาจเท่า ODPC แต่<strong>ไม่จำกัด <code>region</code></strong> และเขียนปีงบประมาณที่ปิดแล้วได้ — เข้าถึงและปิดงาน Cover ได้ทุกเขต ผ่าน <code>/admins/covers/*</code></p>
     </div>
   </div>
   <div class="callout">
-    <strong>กฎ override:</strong> Tier-1 แก้ได้เฉพาะผลของตนขณะ <code>in_review</code> · ODPC แก้ได้ทุกรายการที่ยังไม่ <code>finished</code> · <strong>คำตอบที่ <code>finished</code> แล้วล็อกถาวร — แม้แต่ ODPC ก็แก้ไม่ได้</strong>
+    <strong>กฎ override:</strong> Tier-1 แก้คำตอบที่ <code>recommended</code> ได้เฉพาะที่ตนเป็นผู้บันทึก และเฉพาะหมวดของตน · ODPC แก้ได้ทุกรายการที่ยังไม่ <code>finished</code> · <strong>คำตอบที่ <code>finished</code> แล้วล็อกถาวร — แม้แต่ ODPC และแอดมินก็แก้ไม่ได้</strong>
   </div>
   <div class="callout" style="border-color:var(--ink); background:var(--panel);">
-    <strong>Admin-as-Evaluator:</strong> ผู้ดูแลระบบ (role <code>DOED</code>) เข้าร่วม flow เดียวกับ ODPC ได้ผ่าน <code>/twhp/api/admins/covers/{coverId}/{answers,verdict}</code> (guard: <code>adminGuard</code>) โดยระบบสร้าง context <code>{ level: "ODPC", region: null }</code> ให้อัตโนมัติ — ใช้ ODPC commit path เดิมทั้งหมด (override · backstop · finalize · grade · email) · audit ด้วย accountId ของแอดมินในคอลัมน์ <code>evaluation_id</code>/<code>evaluator_id</code> เดิม (ไม่เปลี่ยน schema)
+    <strong>Admin-as-Evaluator:</strong> ผู้ดูแลระบบ (role <code>DOED</code>) ใช้ flow เดียวกับ ODPC ผ่าน <code>/twhp/api/admins/covers/*</code> (guard: <code>adminGuard</code>) โดยระบบสร้าง context <code>{ level: "ODPC", scope: { kind: "national" } }</code> ให้ · บันทึก accountId ของแอดมินในคอลัมน์เดียวกับผู้ประเมิน
   </div>
   <div class="callout warn">
-    <strong>Two-finalizer (ADR-3):</strong> เมื่อมีทั้ง ODPC ประจำเขตและแอดมินระดับประเทศ Cover หนึ่งใบอาจมีผู้ปิดงานได้ 2 ทาง — v1 <strong>ไม่ล็อก</strong> เพราะคำตอบ <code>finished</code> ล็อกถาวรอยู่แล้ว และ finalize gate กันการ commit ซ้ำ (last-commit-wins)
+    <strong>ผู้ปิดงานมีได้มากกว่าหนึ่งคน:</strong> Cover หนึ่งใบ ปิดได้ทั้งโดย ODPC ประจำเขตและแอดมินระดับประเทศ ระบบ<strong>ไม่ล็อก</strong>และไม่กันการ finalize ซ้ำ ถ้าเรียกซ้ำ เกรดที่เก็บไว้ครั้งแรกไม่เปลี่ยน แต่อาจมีบันทึกสถานะและอีเมลซ้ำ
+  </div>
+  <div class="callout warn">
+    <strong>ช่วงตรวจประเมินและปีที่ปิดแล้ว:</strong>
+    <ul class="clean">
+      <li>วันที่ 1–31 ต.ค. ผู้ประเมินทุกระดับยังบันทึกคำตัดสินของปีงบประมาณที่เพิ่งจบได้ และ ODPC ยัง finalize ได้ ค่า <code>EVALUATION_PERIOD_END</code> ขยายวันสิ้นสุดได้</li>
+      <li>ระหว่างช่วงนี้ <strong>reject ปีนั้นไม่ได้</strong> ทั้งตอนบันทึกและตอน finalize (<code>400</code>) ให้ approve หรือปรับคะแนนแทน</li>
+      <li>พ้นช่วงนี้ มีเพียง DOED ที่เขียนปีนั้นได้ ผู้ประเมินทุกระดับได้ <code>403</code> <code>fiscal year {N} is closed; only DOED may write to it</code></li>
+      <li>โรงงานเขียนได้เฉพาะปีปัจจุบัน ปีอื่นได้ <code>403</code> <code>fiscal year {N} is closed to factories</code></li>
+    </ul>
+  </div>
+  <div class="callout good">
+    <strong>เจ้าหน้าที่จังหวัด (Provincial):</strong> อ่าน Cover ในจังหวัดของตนได้อย่างเดียว · Cover ที่ <code>in_progress</code> หรืออยู่นอกจังหวัดได้ <code>404 cover not found</code> เหมือนกัน · ระหว่าง <code>in_review</code> ค่า <code>latestVerdictChoice</code> และ <code>latestDescription</code> เป็น <code>null</code> และ <code>status</code> เป็น <code>in_review</code> ทุกข้อ
   </div>
 
   <!-- ─── 2. VERDICT OUTCOMES ─── -->
@@ -192,28 +204,30 @@
     <tbody>
       <tr>
         <td><span class="tag approve">Approve</span> อนุมัติ</td>
-        <td>Tier-1 → <code>recommended</code><br>ODPC → <code>finished</code></td>
+        <td><code>recommended</code> ทุกระดับ</td>
         <td>—</td>
         <td>ไม่บังคับ</td>
         <td>คงไว้</td>
       </tr>
       <tr>
         <td><span class="tag change">Change-score</span> ปรับคะแนน</td>
-        <td><code>rejected</code></td>
+        <td><code>recommended</code></td>
         <td><code>0</code>–<code>3</code> (ไม่มี <code>n/a</code>)</td>
         <td><strong>บังคับ</strong></td>
-        <td>คงไว้ (โรงงานใช้คัดค้าน)</td>
+        <td>คงไว้</td>
       </tr>
       <tr>
         <td><span class="tag reject">Reject</span> ตีกลับ</td>
         <td><code>rejected</code></td>
         <td><code>null</code></td>
         <td><strong>บังคับ</strong></td>
-        <td><strong>ลบจาก MinIO ทันที</strong></td>
+        <td><strong>ลบตอน finalize</strong> ไม่ใช่ตอนบันทึก</td>
       </tr>
     </tbody>
   </table>
-  <p>ทั้ง change_score และ reject ใช้สถานะ <code>rejected</code> ร่วมกัน — แยกด้วยการมี <code>verdict_choice</code> หรือไม่<br>
+  <p>การปรับคะแนน<strong>เป็นที่สุด</strong> โรงงานยอมรับหรือคัดค้านไม่ได้ (ADR-0012) · คะแนนที่ปรับต้องต่างจากที่โรงงานเลือก ถ้าเท่ากันให้ใช้ approve · มีเพียง <code>finalize</code> ที่เขียน <code>finished</code><br>
+  <strong>นิยาม reject:</strong> <code>status = "rejected"</code> <strong>และ</strong> <code>verdict_choice</code> เป็น <code>null</code> · ข้อมูลก่อน 2026-08-25 อาจเป็น <code>rejected</code> ที่มี <code>verdict_choice</code> ซึ่งนับเป็นการปรับคะแนน<br>
+  <strong>ข้อที่ผูกกับมาตรฐาน:</strong> ถ้าถูก reject ขั้น finalize จะลบใบรับรองของมาตรฐานที่ข้อนั้นอ้างถึงและยกเลิกการอ้างสิทธิ์ของปีนั้น คำตอบอื่นที่ใช้ใบเดียวกันและยังไม่ <code>finished</code> กลับเป็น <code>in_review</code><br>
   <strong>Answer status enum (4 ค่า):</strong> <code>in_review</code> · <code>recommended</code> · <code>rejected</code> · <code>finished</code></p>
 
   <!-- ─── 3. ANSWER STATUS ─── -->
@@ -221,58 +235,59 @@
   <div class="flow">
     <div class="node factory"><code>in_review</code><small>โรงงานส่งแบบประเมิน</small></div>
     <div class="arrow-s">▼</div>
-    <div class="node review"><code>recommended</code><small>Tier-1 approve หรือโรงงาน accept verdict</small></div>
-    <div class="arrow-s">▼ <small style="display:inline">ODPC confirm (backstop หรือ approve)</small></div>
+    <div class="node review"><code>recommended</code><small>ผู้ตรวจ approve หรือ change_score</small></div>
+    <div class="arrow-s">▼ <small style="display:inline">ODPC finalize</small></div>
     <div class="node good"><code>finished</code><small>ล็อกถาวร — ไม่มีใครแก้ได้อีก</small></div>
   </div>
   <div class="flow" style="margin-top:0;">
     <div class="node"><code>in_review</code></div>
-    <div class="arrow-s">▼ <small style="display:inline">ผู้ตรวจ change_score หรือ reject</small></div>
-    <div class="node back"><code>rejected</code><small>โรงงานต้อง accept หรือ redo ก่อนส่งใหม่ได้</small></div>
-    <div class="arrow-s">▼ <small style="display:inline">factory negotiate: accept หรือ redo</small></div>
-    <div class="node review"><code>recommended</code> หรือ <code>in_review</code></div>
+    <div class="arrow-s">▼ <small style="display:inline">ผู้ตรวจ reject</small></div>
+    <div class="node back"><code>rejected</code><small>finalize ส่ง Cover กลับ · โรงงานต้อง redo ก่อนส่งใหม่ได้</small></div>
+    <div class="arrow-s">▼ <small style="display:inline">โรงงาน redo</small></div>
+    <div class="node review"><code>in_review</code></div>
   </div>
 
   <!-- ─── 4. NEGOTIATION ─── -->
-  <h2><span class="n">4</span>รอบเจรจาคะแนน (Negotiation Loop)</h2>
-  <p>เมื่อ ODPC ตีกลับ Cover เป็น <code>in_progress</code> โรงงานต้องจัดการแต่ละคำตอบที่ <code>rejected</code> ด้วย <code>POST /answers/negotiate</code>:</p>
+  <h2><span class="n">4</span>การแก้คำตอบที่ถูกตีกลับ (Redo)</h2>
+  <p>เมื่อ ODPC finalize แล้วมีคำตอบที่ถูก reject ระบบส่ง Cover กลับเป็น <code>in_progress</code> โรงงานแก้คำตอบเหล่านั้นด้วย <code>POST /factories/assessments/answers/negotiate</code>:</p>
   <table>
     <thead>
-      <tr><th>กรณี</th><th>action</th><th>เงื่อนไข</th><th>ผลลัพธ์</th></tr>
+      <tr><th>กรณี</th><th>action</th><th>ผลลัพธ์</th></tr>
     </thead>
     <tbody>
       <tr>
-        <td rowspan="2"><span class="tag change">Change-score</span><br>(มี verdict_choice)</td>
+        <td rowspan="2"><span class="tag reject">Reject</span><br>(verdict_choice = null)</td>
+        <td><code>"redo"</code></td>
+        <td>ส่ง selectedChoice + ไฟล์ใหม่ · คำตอบ → <code>in_review</code></td>
+      </tr>
+      <tr>
         <td><code>"accept"</code></td>
-        <td>ไม่ต้องส่ง selectedChoice ใหม่ · ตรวจไฟล์ตาม verdict_choice<br>ถ้า verdict_choice สูงกว่าเดิมต้องมีไฟล์ถึง level นั้น</td>
-        <td>คำตอบ → <code>recommended</code><br>selectedChoice อัปเดตเป็น verdict_choice</td>
+        <td><code>400</code> <code>hard-rejected answer cannot be accepted; redo instead</code></td>
       </tr>
       <tr>
-        <td><code>"redo"</code></td>
-        <td>ส่ง selectedChoice + ไฟล์ใหม่ · ตรวจไฟล์ตาม selectedChoice ใหม่</td>
-        <td>คำตอบ → <code>in_review</code></td>
-      </tr>
-      <tr>
-        <td><span class="tag reject">Reject</span><br>(verdict_choice = null)</td>
-        <td><code>"redo"</code></td>
-        <td>ส่ง selectedChoice + ไฟล์ใหม่ · <strong>ห้าม accept</strong> (ไม่มี verdict_choice)</td>
-        <td>คำตอบ → <code>in_review</code></td>
+        <td><span class="tag change">Change-score</span><br>(มี verdict_choice)</td>
+        <td><code>"accept"</code> หรือ <code>"redo"</code></td>
+        <td><code>400</code> <code>this score is final and needs no response</code></td>
       </tr>
     </tbody>
   </table>
   <div class="callout warn">
-    <strong>Re-submit gate:</strong> โรงงานกด <code>POST /submission</code> ได้ก็ต่อเมื่อ<strong>ไม่มีคำตอบใดเป็น <code>rejected</code></strong> — ต้อง accept หรือ redo ครบก่อน ถ้า Cover เป็น <code>finished</code> ส่งใหม่ไม่ได้เลย
+    <strong>Re-submit gate:</strong> โรงงานส่งใหม่ได้ก็ต่อเมื่อ<strong>ไม่มีคำตอบใดเป็น <code>rejected</code></strong> ต้อง redo ครบก่อน · Cover ที่ <code>finished</code> ส่งใหม่ไม่ได้
   </div>
   <div class="callout">
-    <strong>Live Choice:</strong> คะแนนที่ใช้คำนวณสกอร์ = <code>answers.selectedChoice</code> เสมอ — อัปเดตอัตโนมัติเมื่อโรงงาน accept · ดังนั้น open verdict (ยังไม่ accept) <strong>ไม่กระทบ</strong>คะแนนรายงาน
+    <strong>Live Choice:</strong> คะแนนรายงานคำนวณจาก <code>answers.selectedChoice</code> เสมอ · คะแนนที่ผู้ตรวจปรับจะเขียนลงช่องนี้ตอน finalize ก่อนหน้านั้นรายงานยังใช้คะแนนที่โรงงานเลือก
   </div>
 
   <!-- ─── 5. GRADE ─── -->
   <h2><span class="n">5</span>เกรด/ระดับรางวัล (Grade)</h2>
-  <p>คำนวณสดทุกครั้ง (ไม่บันทึกถาวร) จาก live choice ของทุกคำตอบ โดยใช้ลำดับ<strong>จากบนลงล่าง — ใช้ระดับแรกที่ผ่านทุกเงื่อนไข</strong>:</p>
+  <p>คำนวณ<strong>ครั้งเดียวตอน finalize</strong> แล้วเก็บใน <code>Awards</code> ไม่คำนวณใหม่ภายหลัง (คะแนนยังคำนวณสดทุกครั้ง) โดยใช้ลำดับ<strong>จากบนลงล่าง — ใช้ระดับแรกที่ผ่านทุกเงื่อนไข</strong>:</p>
   <table>
     <thead><tr><th>ระดับ</th><th>เงื่อนไข (ต้องครบทุกข้อ)</th></tr></thead>
     <tbody>
+      <tr>
+        <td><div class="grade-row"><span class="medal">🏆</span><strong>consec-gold</strong></div></td>
+        <td>ผ่านเงื่อนไข gold ทุกข้อ · ทุกข้อที่ <code>special == 2</code> ได้คะแนน <code>"3"</code> · โรงงานได้ <code>gold</code> หรือ <code>consec-gold</code> เมื่อ 3 ปีงบประมาณก่อนปีของ Cover</td>
+      </tr>
       <tr>
         <td><div class="grade-row"><span class="medal">🥇</span><strong>gold</strong></div></td>
         <td>ทุกหมวด <strong>&gt; 80%</strong> · คะแนนรวม <strong>≥ 90%</strong> · ทุกข้อที่ <code>special == 1</code> ได้คะแนน <code>"3"</code></td>
@@ -294,7 +309,12 @@
   <div class="callout bad">
     <strong>Silver→Certificate cliff:</strong> ถ้าหมวดใด <strong>≤ 60%</strong> จะตกมา Certificate แม้คะแนนรวมจะสูงมาก เช่น รวม 90% แต่หมวดหนึ่งได้ 55% → Certificate
   </div>
-  <p><strong>grade ปรากฏใน:</strong> response ของ <code>POST /verdict</code> (ODPC เท่านั้น) + ทุก score endpoint (<code>null</code> ถ้า Cover ยังไม่ <code>finished</code>)</p>
+  <ul class="clean">
+    <li><code>n/a</code> ไม่นับในเปอร์เซ็นต์ แต่<strong>ไม่ผ่าน</strong>เงื่อนไข <code>special</code> · <code>special == 3</code> ไม่มีผลต่อเกรด</li>
+    <li><code>consecutiveYears</code> คือจำนวนปีที่ได้โล่ทองต่อเนื่อง มีค่าเฉพาะ <code>consec-gold</code></li>
+    <li>โรงงานที่ได้ <code>gold</code> หรือ <code>consec-gold</code> สมัครโครงการใน 2 ปีงบประมาณถัดไปไม่ได้ (ADR-0014)</li>
+    <li><strong>grade ปรากฏใน:</strong> response ของ <code>POST …/finalize</code> และทุก score endpoint (<code>null</code> ถ้า Cover ยังไม่ <code>finished</code>)</li>
+  </ul>
 
   <!-- ─── 6. COVER FLOW ─── -->
   <h2><span class="n">6</span>ลำดับสถานะของ Cover</h2>
@@ -303,20 +323,21 @@
     <div class="arrow-s">▼ POST /submission</div>
     <div class="node review">Cover: <code>in_review</code></div>
     <div class="arrow-s">▼</div>
-    <div class="node review">Tier-1 ตรวจ (Mental/DOH) — non-finalizing<small>POST /evaluators/covers/:coverId/verdict</small></div>
+    <div class="node review">Tier-1 ตรวจ (Mental/DOH) — non-finalizing<small>POST /evaluators/covers/:coverId/answers/:answerId/verdict</small></div>
     <div class="arrow-s">▼</div>
-    <div class="node odpc">ODPC ตรวจ + ปิดงาน — FINALIZER<small>POST /evaluators/covers/:coverId/verdict</small></div>
-    <div class="arrow-s">▼ <small style="display:inline">มีคำตอบ rejected?</small></div>
+    <div class="node odpc">ODPC ตรวจทีละคำตอบ แล้วปิดงาน — FINALIZER<small>POST /evaluators/covers/:coverId/finalize</small></div>
+    <div class="arrow-s">▼ <small style="display:inline">มีคำตอบที่ถูก reject?</small></div>
     <div style="display:flex; gap:1rem; width:100%; max-width:560px;">
       <div class="node back" style="flex:1;">มี → <code>in_progress</code><small>ส่งอีเมล "ต้องแก้ไข" · ไม่มีเกรด</small></div>
       <div class="node good" style="flex:1;">ไม่มี → <code>finished</code><small>คำนวณเกรด · ส่งอีเมล "เสร็จสมบูรณ์ + เกรด"</small></div>
     </div>
-    <div class="arrow-s"><small>Factory negotiate → re-submit → วนกลับ in_review (ไม่จำกัดรอบ)</small>↺</div>
+    <div class="arrow-s"><small>โรงงาน redo → ส่งใหม่ → วนกลับ in_review (ไม่จำกัดรอบ)</small>↺</div>
   </div>
 
   <!-- ─── 7. ENDPOINTS ─── -->
   <h2><span class="n">7</span>Endpoints ทั้งหมด (สำหรับ Frontend)</h2>
   <p>Base path: <code>/twhp/api</code> · Auth: Cookie-based JWT (<code>Authentication</code> + <code>Refresh</code>) · Content-Type: <code>application/json</code> ยกเว้น endpoint ที่มีไฟล์ใช้ <code>multipart/form-data</code></p>
+  <p>endpoint ที่อ่านข้อมูลตามปีรับ <code>?fiscalYear=</code> เป็นปี ค.ศ. (2026 = พ.ศ. 2569) ถ้าไม่ส่งจะใช้ปีปัจจุบัน ยกเว้นรายการของเจ้าหน้าที่ 9 endpoint ซึ่งใช้ปีที่เพิ่งจบระหว่างช่วงตรวจประเมิน · ไฟล์ใน response เป็น<strong>ชื่อไฟล์</strong> ให้ขอลิงก์จาก <code>GET /file/presigned-url</code> (ลิงก์อยู่ได้ 5 วินาที)</p>
 
   <!-- ── FACTORY SECTION ── -->
   <h3>Factory Endpoints <span class="tag doh" style="font-size:.75rem;">factoryGuard</span></h3>
@@ -360,12 +381,12 @@
       <span class="method get">GET</span>
       <span class="ep-path">/factories/assessments/questions</span>
       <span class="ep-desc">ดึงคำถามทั้งหมด</span>
-      <span class="ep-guard factory">Factory</span>
+      <span class="ep-guard factory">ทุก role ที่ล็อกอิน</span>
     </div>
     <div class="ep-body">
       <div class="ep-section">Response 200</div>
 <pre>[{ <span class="k">id</span>: <span class="n">number</span>, <span class="k">category</span>: <span class="s">"Collaborate"</span>|<span class="s">"Disease"</span>|<span class="s">"Safety"</span>|<span class="s">"Mental"</span>|<span class="s">"Outcome"</span>, <span class="k">special</span>: <span class="n">number</span>, ... }]</pre>
-      <p><code>special == 1</code> = ข้อที่ต้องได้คะแนนเต็ม (<code>"3"</code>) เพื่อได้ระดับ Gold</p>
+      <p><code>special == 1</code> = ข้อที่ต้องได้คะแนนเต็ม (<code>"3"</code>) เพื่อได้ระดับ gold · <code>2</code> = ต้องได้เต็มเพิ่มสำหรับ consec-gold · <code>3</code> = ใช้ไฟล์เดียวต่อหนึ่งตัวเลือก</p>
     </div>
   </div>
 
@@ -381,7 +402,10 @@
       <div class="ep-section">Response 200</div>
 <pre>[{
   <span class="k">questionId</span>: <span class="n">number</span>, <span class="k">selectedChoice</span>: <span class="s">"0"</span>|<span class="s">"1"</span>|<span class="s">"2"</span>|<span class="s">"3"</span>|<span class="s">"n/a"</span>,
-  <span class="k">fileUrl1_1</span>: <span class="n">string</span>|<span class="n">null</span>, <span class="k">fileUrl1_2</span>: <span class="n">string</span>|<span class="n">null</span>, ... <span class="c">// 9 fileUrl fields</span>
+  <span class="k">fileUrl1_1</span>: <span class="n">string</span>|<span class="n">null</span>, <span class="k">fileUrl1_2</span>: <span class="n">string</span>|<span class="n">null</span>, ... <span class="c">// 9 ช่อง เป็นชื่อไฟล์</span>,
+  <span class="k">status</span>: <span class="s">"in_review"</span>|<span class="s">"recommended"</span>|<span class="s">"rejected"</span>|<span class="s">"finished"</span>,  <span class="c">// "rejected" = ถูก reject ต้อง redo</span>
+  <span class="k">verdictChoice</span>: <span class="n">string</span>|<span class="n">null</span>,  <span class="c">// มีค่า = ผู้ตรวจปรับคะแนน เป็นที่สุด</span>
+  <span class="k">description</span>: <span class="n">string</span>|<span class="n">null</span>  <span class="c">// เหตุผลของผู้ตรวจ</span>
 }]</pre>
     </div>
   </div>
@@ -411,10 +435,12 @@
         <tr><td><code>"2"</code></td><td><code>file_1_1</code>, <code>file_2_1</code></td></tr>
         <tr><td><code>"3"</code></td><td><code>file_1_1</code>, <code>file_2_1</code>, <code>file_3_1</code></td></tr>
       </table>
+      <p>ข้อที่ <code>special == 3</code> ใช้เฉพาะไฟล์ของตัวเลือกนั้น เช่น เลือก <code>"3"</code> ต้องมีแค่ <code>file_3_1</code> · ข้อที่ผูกกับมาตรฐานซึ่งโรงงานมีใบรับรอง ระบบให้คะแนน <code>"3"</code> เองและไม่รับไฟล์</p>
       <div class="ep-section">Response</div>
       <code>201</code> <code>{ message: "answer save!" }</code>
       <div class="ep-section">Errors</div>
-      <code>400</code> — answer already exists / ไฟล์ไม่ครบตาม choice<br>
+      <code>400</code> — <code>existed answer</code> / ไฟล์ไม่ครบตาม choice / ข้อมาตรฐานแต่ส่งไฟล์มา<br>
+      <code>403</code> — <code>fiscal year {N} is closed to factories</code><br>
       <code>404</code> — cover/question not found
     </div>
   </div>
@@ -424,7 +450,7 @@
     <div class="ep-head">
       <span class="method patch">PATCH</span>
       <span class="ep-path">/factories/assessments/answers</span>
-      <span class="ep-desc">แก้ไขคำตอบ · multipart/form-data · ใช้ได้เฉพาะสถานะ <code>in_review</code> หรือ <code>in_progress</code></span>
+      <span class="ep-desc">แก้ไขคำตอบ · multipart/form-data · ใช้ได้เมื่อคำตอบเป็น <code>in_review</code> หรือ <code>rejected</code></span>
       <span class="ep-guard factory">Factory</span>
     </div>
     <div class="ep-body">
@@ -432,10 +458,10 @@
 <pre>{
   <span class="k">questionId</span>: <span class="n">number</span>,
   <span class="k">selectedChoice</span>?: <span class="s">"0"</span>|<span class="s">"1"</span>|<span class="s">"2"</span>|<span class="s">"3"</span>|<span class="s">"n/a"</span>,  <span class="c">// ถ้าไม่ส่ง = คงค่าเดิม</span>
-  <span class="k">file_1_1</span>?: <span class="n">File</span>, ... <span class="c">// ไฟล์ที่ส่งมาจะแทนที่ของเดิม, ไม่ส่ง = คงเดิม</span>
+  <span class="k">file_1_1</span>?: <span class="n">File</span>, ... <span class="c">// ส่งไฟล์มา = แทนที่ของเดิม, ไม่ส่ง = คงเดิม, สั่งลบทีละไฟล์ไม่ได้</span>
 }</pre>
       <div class="ep-section">Response</div>
-      <code>200</code> <code>{ message: "answer update" }</code>
+      <code>200</code> <code>{ message: "answer update" }</code> · คำตอบ → <code>in_review</code> · ข้อที่ <code>special == 3</code> จะลบไฟล์ของตัวเลือกอื่นที่ไม่ได้เลือก
       <div class="ep-section">Errors</div>
       <code>400</code> — answer cannot be updated in its current status (เช่น <code>finished</code> / <code>recommended</code>)<br>
       <code>404</code> — cover/question/answer not found
@@ -447,7 +473,7 @@
     <div class="ep-head">
       <span class="method post">POST</span>
       <span class="ep-path">/factories/assessments/answers/negotiate</span>
-      <span class="ep-desc">ยอมรับ (accept) หรือทำใหม่ (redo) คำตอบที่ <code>rejected</code> · multipart/form-data</span>
+      <span class="ep-desc">ทำใหม่ (redo) คำตอบที่ถูก reject · multipart/form-data</span>
       <span class="ep-guard factory">Factory</span>
     </div>
     <div class="ep-body">
@@ -455,7 +481,7 @@
 <pre>{
   <span class="k">action</span>: <span class="s">"accept"</span> | <span class="s">"redo"</span>,
   <span class="k">questionId</span>: <span class="n">number</span>,
-  <span class="c">// สำหรับ "redo" เท่านั้น:</span>
+  <span class="c">// สำหรับ "redo" ("accept" ยังอยู่ใน schema แต่ได้ 400 เสมอ):</span>
   <span class="k">selectedChoice</span>?: <span class="s">"0"</span>|<span class="s">"1"</span>|<span class="s">"2"</span>|<span class="s">"3"</span>|<span class="s">"n/a"</span>,
   <span class="k">file_1_1</span>?: <span class="n">File</span>, <span class="k">file_1_2</span>?: <span class="n">File</span>, <span class="k">file_1_3</span>?: <span class="n">File</span>,
   <span class="k">file_2_1</span>?: <span class="n">File</span>, <span class="k">file_2_2</span>?: <span class="n">File</span>, <span class="k">file_2_3</span>?: <span class="n">File</span>,
@@ -465,20 +491,20 @@
       <table>
         <tr><th>action</th><th>ใช้ได้กับ</th><th>ผลลัพธ์</th></tr>
         <tr>
-          <td><code>"accept"</code></td>
-          <td>คำตอบที่ <code>rejected</code> และมี <code>verdict_choice</code> (change_score เท่านั้น)</td>
-          <td>คำตอบ → <code>recommended</code> · <code>selectedChoice</code> อัปเดตเป็น <code>verdict_choice</code></td>
+          <td><code>"redo"</code></td>
+          <td>คำตอบที่ <code>rejected</code> และไม่มี <code>verdict_choice</code></td>
+          <td>คำตอบ → <code>in_review</code> · ใช้ไฟล์ใหม่ตาม selectedChoice ใหม่</td>
         </tr>
         <tr>
-          <td><code>"redo"</code></td>
-          <td>คำตอบที่ <code>rejected</code> ทุกกรณี (ทั้ง change_score และ reject)</td>
-          <td>คำตอบ → <code>in_review</code> · อัปโหลดไฟล์ใหม่ตาม selectedChoice ใหม่</td>
+          <td><code>"accept"</code></td>
+          <td>ไม่มีกรณีที่ใช้ได้</td>
+          <td><code>400</code> ทุกครั้ง</td>
         </tr>
       </table>
       <div class="ep-section">Response</div>
-      <code>200</code> <code>{ message: "answer accepted" }</code>
+      <code>200</code> <code>{ message: "answer redone" }</code>
       <div class="ep-section">Errors</div>
-      <code>400</code> — cover not in_progress / answer not rejected / hard-reject cannot accept / ไฟล์ไม่ครบ<br>
+      <code>400</code> — Cover ไม่ใช่ in_progress / คำตอบไม่ได้ถูก reject / คำตอบถูกปรับคะแนนแล้ว (เป็นที่สุด) / ไฟล์ไม่ครบ<br>
       <code>404</code> — cover/question/answer not found
     </div>
   </div>
@@ -496,7 +522,7 @@
       <ul class="clean">
         <li>Cover ต้องเป็น <code>in_progress</code></li>
         <li>จำนวนคำตอบต้องครบทุกคำถาม</li>
-        <li><strong>ห้ามมีคำตอบใดเป็น <code>rejected</code></strong> (ต้อง negotiate ก่อน)</li>
+        <li><strong>ห้ามมีคำตอบใดเป็น <code>rejected</code></strong> (ต้อง redo ก่อน)</li>
       </ul>
       <div class="ep-section">Response</div>
       <code>200</code> <code>{ message: "answers submit" }</code>
@@ -519,7 +545,9 @@
   <span class="k">factoryId</span>: <span class="n">number</span>, <span class="k">factoryNameTh</span>: <span class="n">string</span>, <span class="k">coverId</span>: <span class="n">number</span>,
   <span class="k">coverStatus</span>: <span class="s">"in_review"</span> | <span class="s">"finished"</span>,  <span class="c">// in_progress = 400</span>
   <span class="k">enrollId</span>: <span class="n">number</span>,
-  <span class="k">grade</span>: <span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>,  <span class="c">// null ถ้าไม่ finished</span>
+  <span class="k">grade</span>: <span class="s">"consec-gold"</span>|<span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>,  <span class="c">// null ถ้าไม่ finished</span>
+  <span class="k">consecutiveYears</span>: <span class="n">number</span>|<span class="n">null</span>,  <span class="c">// เฉพาะ consec-gold</span>
+  <span class="k">fiscalYear</span>: <span class="n">number</span>,
   <span class="k">scoring</span>: {
     <span class="k">total</span>:       { <span class="k">scoredCount</span>: <span class="n">number</span>, <span class="k">maxScore</span>: <span class="n">number</span>, <span class="k">achievedScore</span>: <span class="n">number</span>, <span class="k">percentage</span>: <span class="n">number</span> },
     <span class="k">collaborate</span>: { ... }, <span class="k">disease</span>: { ... }, <span class="k">safety</span>: { ... },
@@ -535,21 +563,27 @@
   <!-- ── EVALUATOR SECTION ── -->
   <h3>Evaluator Endpoints <span class="tag odpc" style="font-size:.75rem;">evalGuard</span></h3>
   <p>ทุก endpoint กรองข้อมูลตาม <code>region</code> ของผู้ประเมินอัตโนมัติ</p>
+  <div class="callout">
+    <strong>รายการแบบแบ่งหน้า:</strong> <code>factories</code>, <code>enrolls</code> และ <code>score</code> ของ Evaluator, Admin และ Provincial คืนรูปแบบเดียวกัน
+<pre>{ <span class="k">items</span>: [ ... ], <span class="k">meta</span>: { <span class="k">page</span>, <span class="k">limit</span>, <span class="k">total</span>, <span class="k">totalPages</span> } }</pre>
+    Query ร่วม: <code>page</code> (เริ่ม 1), <code>limit</code> (1–100, ค่าเริ่มต้น 20), <code>search</code> (ส่วนหนึ่งของชื่อโรงงานไทยหรืออังกฤษ), <code>fiscalYear</code> · Evaluator กรองเพิ่มด้วย <code>provinceId</code> · Admin กรองเพิ่มด้วย <code>region</code> และ <code>provinceId</code>
+  </div>
 
   <!-- GET factories -->
   <div class="ep">
     <div class="ep-head">
       <span class="method get">GET</span>
-      <span class="ep-path">/evaluators/factories?validated=bool&amp;enrolled=bool</span>
+      <span class="ep-path">/evaluators/factories</span>
       <span class="ep-desc">รายชื่อโรงงานในเขต</span>
       <span class="ep-guard eval">Evaluator</span>
     </div>
     <div class="ep-body">
       <div class="ep-section">Query Params</div>
       <code>validated: boolean</code> — กรองสถานะการอนุมัติ<br>
-      <code>enrolled: boolean</code> (optional) — กรองสถานะการสมัครโครงการ
+      <code>enrolled: boolean</code> (optional) — กรองสถานะการสมัครโครงการ<br>
+      และ query ร่วมของรายการแบบแบ่งหน้า
       <div class="ep-section">Response 200</div>
-<pre>[{ <span class="k">account_id</span>: <span class="n">number</span>, <span class="k">name_th</span>: <span class="n">string</span>, <span class="k">name_en</span>: <span class="n">string</span>, <span class="k">province_name_th</span>: <span class="n">string</span>|<span class="n">null</span>, <span class="k">is_validate</span>: <span class="n">boolean</span>, ... }]</pre>
+<pre>{ <span class="k">items</span>: [{ <span class="k">account_id</span>: <span class="n">number</span>, <span class="k">name_th</span>: <span class="n">string</span>, <span class="k">name_en</span>: <span class="n">string</span>, <span class="k">province_name_th</span>: <span class="n">string</span>|<span class="n">null</span>, <span class="k">is_validate</span>: <span class="n">boolean</span>, ... }], <span class="k">meta</span> }</pre>
     </div>
   </div>
 
@@ -558,12 +592,13 @@
     <div class="ep-head">
       <span class="method get">GET</span>
       <span class="ep-path">/evaluators/enrolls</span>
-      <span class="ep-desc">รายการ enrollment ปีงบฯ ปัจจุบันในเขต</span>
+      <span class="ep-desc">รายการ enrollment ในเขต · กรองด้วย <code>coverStatus</code> ได้</span>
       <span class="ep-guard eval">Evaluator</span>
     </div>
     <div class="ep-body">
       <div class="ep-section">Response 200</div>
-<pre>[{ <span class="k">id</span>: <span class="n">number</span>, <span class="k">factoryId</span>: <span class="n">number</span>, <span class="k">factory_name_th</span>: <span class="n">string</span>, <span class="k">region</span>: <span class="n">number</span>, <span class="k">enrollDate</span>: <span class="n">string</span>, ... }]</pre>
+<pre>{ <span class="k">items</span>: [{ <span class="k">id</span>: <span class="n">number</span>, <span class="k">factoryId</span>: <span class="n">number</span>, <span class="k">factory_name_th</span>: <span class="n">string</span>, <span class="k">region</span>: <span class="n">number</span>, <span class="k">enrollDate</span>: <span class="n">string</span>, <span class="k">coverStatus</span>, ... }], <span class="k">meta</span> }</pre>
+      <p><code>evalDohId</code>, <code>evalOdpcId</code> และ <code>evalMentalId</code> เป็น <code>null</code> สำหรับ enrollment ใหม่ทั้งหมด</p>
     </div>
   </div>
 
@@ -584,14 +619,16 @@
         <tr><td>ODPC</td><td>ทุกหมวด (Collaborate, Disease, Safety, Mental, Outcome)</td></tr>
       </table>
       <div class="ep-section">Response 200</div>
-<pre>[{
+<pre>{ <span class="k">answers</span>: [{
   <span class="k">answerId</span>: <span class="n">number</span>, <span class="k">questionId</span>: <span class="n">number</span>,
   <span class="k">category</span>: <span class="s">"Collaborate"</span>|<span class="s">"Disease"</span>|<span class="s">"Safety"</span>|<span class="s">"Mental"</span>|<span class="s">"Outcome"</span>,
   <span class="k">status</span>: <span class="s">"in_review"</span>|<span class="s">"recommended"</span>|<span class="s">"rejected"</span>|<span class="s">"finished"</span>,
   <span class="k">selectedChoice</span>: <span class="n">string</span>,  <span class="c">// คะแนนที่โรงงานตอบ (live choice)</span>
   <span class="k">latestVerdictChoice</span>: <span class="n">string</span>|<span class="n">null</span>,  <span class="c">// คะแนนที่ผู้ตรวจเสนอ (ถ้ามี)</span>
-  <span class="k">latestDescription</span>: <span class="n">string</span>|<span class="n">null</span>
-}]</pre>
+  <span class="k">latestDescription</span>: <span class="n">string</span>|<span class="n">null</span>,
+  <span class="k">fileUrl1_1</span>: <span class="n">string</span>|<span class="n">null</span>, <span class="k">fileUrl1_2</span>: <span class="n">string</span>|<span class="n">null</span>, ... <span class="c">// 9 ช่อง เป็นชื่อไฟล์</span>
+}],
+<span class="k">standards</span>: [{ <span class="k">standard</span>: <span class="s">"standardHC"</span>|..., <span class="k">fileName</span>: <span class="n">string</span> }] }</pre>
       <div class="ep-section">Errors</div>
       <code>404</code> — cover not found หรือ Cover ไม่อยู่ใน region ของผู้ประเมิน
     </div>
@@ -601,37 +638,60 @@
   <div class="ep">
     <div class="ep-head">
       <span class="method post">POST</span>
-      <span class="ep-path">/evaluators/covers/:coverId/verdict</span>
-      <span class="ep-desc">ส่งชุดผลการตัดสิน (batch) — 1 transaction</span>
+      <span class="ep-path">/evaluators/covers/:coverId/answers/:answerId/verdict</span>
+      <span class="ep-desc">บันทึกผลการตัดสินทีละคำตอบ</span>
       <span class="ep-guard eval">Evaluator</span>
     </div>
     <div class="ep-body">
-      <div class="ep-section">Request Body (JSON Array)</div>
-<pre>[
-  { <span class="k">answerId</span>: <span class="n">number</span>, <span class="k">decision</span>: <span class="s">"approve"</span> },
-  { <span class="k">answerId</span>: <span class="n">number</span>, <span class="k">decision</span>: <span class="s">"change_score"</span>, <span class="k">verdictChoice</span>: <span class="s">"0"</span>|<span class="s">"1"</span>|<span class="s">"2"</span>|<span class="s">"3"</span>, <span class="k">description</span>: <span class="n">string</span> },
-  { <span class="k">answerId</span>: <span class="n">number</span>, <span class="k">decision</span>: <span class="s">"reject"</span>, <span class="k">description</span>: <span class="n">string</span> }
-]</pre>
-      <div class="ep-section">Tier-1 vs ODPC</div>
+      <div class="ep-section">Request Body (เลือกหนึ่งแบบ)</div>
+<pre>{ <span class="k">decision</span>: <span class="s">"approve"</span> }
+{ <span class="k">decision</span>: <span class="s">"change_score"</span>, <span class="k">verdictChoice</span>: <span class="s">"0"</span>|<span class="s">"1"</span>|<span class="s">"2"</span>|<span class="s">"3"</span>, <span class="k">description</span>: <span class="n">string</span> }
+{ <span class="k">decision</span>: <span class="s">"reject"</span>, <span class="k">description</span>: <span class="n">string</span> }</pre>
+      <div class="ep-section">พฤติกรรม</div>
+      <ul class="clean">
+        <li>เพิ่ม <code>answerLogs</code> หนึ่งแถว · ไม่ลบไฟล์ · ไม่เปลี่ยนสถานะ Cover · ไม่ส่งอีเมล</li>
+        <li>บันทึกซ้ำเพื่อแก้ผลเดิมได้จนกว่าคำตอบจะ <code>finished</code></li>
+      </ul>
+      <div class="ep-section">Response 200</div>
+      <code>{ message: "verdict saved", answerId, status: "recommended" | "rejected" }</code>
+      <div class="ep-section">Errors</div>
+      <code>400</code> — คำตอบไม่อยู่ใน Cover นี้ / <code>finished</code> แล้ว / คะแนนที่ปรับเท่ากับคะแนนเดิม / reject ระหว่างช่วงตรวจประเมิน<br>
+      <code>403</code> — นอกหมวดของตน / <code>recommended</code> ที่ผู้อื่นบันทึก / ปีงบประมาณปิดแล้ว<br>
+      <code>404</code> — cover not found / ไม่อยู่ใน region
+    </div>
+  </div>
+
+  <!-- POST finalize -->
+  <div class="ep">
+    <div class="ep-head">
+      <span class="method post">POST</span>
+      <span class="ep-path">/evaluators/covers/:coverId/finalize</span>
+      <span class="ep-desc">ปิดงานทั้ง Cover · เฉพาะ ODPC · body เป็น <code>{}</code></span>
+      <span class="ep-guard eval">Evaluator (ODPC)</span>
+    </div>
+    <div class="ep-body">
+      <div class="ep-section">Finalize Gate</div>
+      <div class="callout" style="margin:.3rem 0 .5rem;">ปิดงานได้ก็ต่อเมื่อ<strong>ไม่มีคำตอบใดเป็น <code>in_review</code></strong> จากนั้นทุกคำตอบที่ไม่ถูก reject จะเป็น <code>finished</code></div>
+      <div class="ep-section">ผลลัพธ์</div>
       <table>
-        <tr><th></th><th>Tier-1 (Mental/DOH)</th><th>ODPC (Finalizer)</th></tr>
-        <tr><td>หมวดที่ตัดสินได้</td><td>เฉพาะหมวดของตน</td><td>ทุกหมวด</td></tr>
-        <tr><td>ผลต่อ Cover</td><td>คง <code>in_review</code></td><td>เปลี่ยน → <code>finished</code> หรือ <code>in_progress</code></td></tr>
-        <tr><td>Side effects</td><td>บันทึก answerLogs</td><td>backstop + ลบไฟล์ที่ reject + coverLog + อีเมล</td></tr>
-        <tr><td>grade ใน response</td><td>ไม่มี</td><td>มี (null ถ้า in_progress)</td></tr>
+        <tr><th></th><th>ไม่มี reject</th><th>มี reject อย่างน้อยหนึ่งข้อ</th></tr>
+        <tr><td>Cover</td><td><code>finished</code></td><td><code>in_progress</code></td></tr>
+        <tr><td>ไฟล์</td><td>คงไว้ทั้งหมด</td><td>ลบหลักฐานของข้อที่ถูก reject และใบรับรองมาตรฐานที่เกี่ยวข้อง</td></tr>
+        <tr><td>เกรด</td><td>คำนวณและเก็บใน <code>Awards</code></td><td><code>null</code></td></tr>
+        <tr><td>อีเมล</td><td>ผลการประเมิน + ระดับรางวัล</td><td>ให้ปรับปรุงคำตอบ</td></tr>
       </table>
-      <div class="ep-section">ODPC Finalize Gate</div>
-      <div class="callout" style="margin:.3rem 0 .5rem;">ปิดงานได้ก็ต่อเมื่อ<strong>ไม่มีคำตอบใดเป็น <code>in_review</code></strong> อีก หลัง backstop แปลง <code>recommended</code> → <code>finished</code> อัตโนมัติ</div>
       <div class="ep-section">Response 200</div>
 <pre>{
-  <span class="k">message</span>: <span class="s">"verdict submitted"</span>,
-  <span class="k">grade</span>: <span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>
-  <span class="c">// grade มีค่าเฉพาะ ODPC commit → finished · Tier-1 และ ODPC→in_progress = null/undefined</span>
+  <span class="k">message</span>: <span class="s">"cover finalized"</span>,
+  <span class="k">coverStatus</span>: <span class="s">"finished"</span>|<span class="s">"in_progress"</span>,
+  <span class="k">grade</span>: <span class="s">"consec-gold"</span>|<span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>,
+  <span class="k">consecutiveYears</span>: <span class="n">number</span>|<span class="n">null</span>
 }</pre>
       <div class="ep-section">Errors</div>
-      <code>400</code> — finalization blocked (มี in_review เหลือ) / ผลคำตอบไม่อยู่ในหมวดของ evaluator<br>
-      <code>403</code> — unauthorized level<br>
-      <code>404</code> — cover not found / ไม่อยู่ใน region
+      <code>400</code> — ยังมีคำตอบ <code>in_review</code> / มี reject ค้างอยู่ระหว่างช่วงตรวจประเมิน<br>
+      <code>403</code> — ไม่ใช่ ODPC / ปีงบประมาณปิดแล้ว<br>
+      <code>404</code> — cover not found / ไม่อยู่ใน region<br>
+      <code>500</code> — ลบไฟล์ไม่สำเร็จ ระบบยกเลิกก่อนเขียนฐานข้อมูล
     </div>
   </div>
 
@@ -645,8 +705,9 @@
     </div>
     <div class="ep-body">
       <div class="ep-section">Response 200</div>
-<pre>[{ <span class="k">factoryId</span>: <span class="n">number</span>, <span class="k">factoryNameTh</span>: <span class="n">string</span>, <span class="k">coverId</span>: <span class="n">number</span>, <span class="k">coverStatus</span>: <span class="n">string</span>, <span class="k">enrollId</span>: <span class="n">number</span>,
-   <span class="k">grade</span>: <span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>, <span class="k">scoring</span>: { <span class="k">total</span>: ScoreGroup, ... } }]</pre>
+<pre>{ <span class="k">items</span>: [{ <span class="k">factoryId</span>: <span class="n">number</span>, <span class="k">factoryNameTh</span>: <span class="n">string</span>, <span class="k">coverId</span>: <span class="n">number</span>, <span class="k">coverStatus</span>: <span class="n">string</span>, <span class="k">enrollId</span>: <span class="n">number</span>,
+   <span class="k">grade</span>: <span class="s">"consec-gold"</span>|<span class="s">"gold"</span>|<span class="s">"silver"</span>|<span class="s">"certificate"</span>|<span class="s">"joined"</span>|<span class="n">null</span>, <span class="k">consecutiveYears</span>: <span class="n">number</span>|<span class="n">null</span>,
+   <span class="k">fiscalYear</span>: <span class="n">number</span>, <span class="k">scoring</span>: { <span class="k">total</span>: ScoreGroup, ... } }], <span class="k">meta</span> }</pre>
       <p><code>grade</code> = <code>null</code> ถ้า <code>coverStatus !== "finished"</code></p>
     </div>
   </div>
@@ -675,31 +736,39 @@
     </div>
   </div>
 
-  <!-- POST admin verdict -->
+  <!-- POST admin verdict + finalize -->
   <div class="ep">
     <div class="ep-head">
       <span class="method post">POST</span>
-      <span class="ep-path">/admins/covers/:coverId/verdict</span>
-      <span class="ep-desc">ส่งชุดผลการตัดสินแบบ ODPC (finalize) ระดับประเทศ — 1 transaction</span>
+      <span class="ep-path">/admins/covers/:coverId/answers/:answerId/verdict<br>/admins/covers/:coverId/finalize</span>
+      <span class="ep-desc">บันทึกผลทีละคำตอบ และปิดงาน ระดับประเทศ</span>
       <span class="ep-guard admin">Admin</span>
     </div>
     <div class="ep-body">
-      <div class="ep-section">Request Body (JSON Array)</div>
-      <p>เหมือน <code>POST /evaluators/covers/:coverId/verdict</code> ทุกประการ (<code>VerdictBatchSchema</code>)</p>
-      <div class="ep-section">พฤติกรรม (เท่า ODPC ทุกประการ — ไม่มีอำนาจพิเศษเพิ่ม)</div>
+      <div class="ep-section">พฤติกรรม</div>
       <ul class="clean">
-        <li>approve → <code>finished</code> · change_score/reject → <code>rejected</code> · backstop · finalize gate</li>
-        <li>เปลี่ยนสถานะ Cover (<code>finished</code>/<code>in_progress</code>) + คำนวณเกรด + ส่งอีเมล verdict-result เดิม</li>
-        <li>ลบไฟล์ที่ <em>reject</em> (นอก transaction) เหมือนเดิม</li>
+        <li>body, response และ error เหมือน endpoint ของ Evaluator ระดับ ODPC</li>
+        <li>เข้าถึง Cover ได้ทุกเขต และเขียนปีงบประมาณที่ปิดแล้วได้โดยไม่มีกำหนด</li>
         <li>คำตอบที่ <code>finished</code> แล้วล็อกถาวร — <strong>แอดมินก็แก้ไม่ได้</strong> (<code>400</code>)</li>
-        <li>audit: <code>evaluation_id</code>/<code>evaluator_id</code> = accountId ของแอดมิน (ไม่เปลี่ยน schema)</li>
       </ul>
-      <div class="ep-section">Response 200</div>
-      <code>{ message: "verdict submitted", grade: Grade|null }</code>
+      <div class="ep-section">Errors เพิ่มเติม</div>
+      <code>403</code> — ไม่ใช่ role <code>DOED</code> (adminGuard)
+    </div>
+  </div>
+
+  <!-- ── PROVINCIAL SECTION ── -->
+  <h3>Provincial Endpoint <span class="tag" style="background:var(--good); font-size:.75rem;">officerGuard</span></h3>
+  <div class="ep">
+    <div class="ep-head">
+      <span class="method get">GET</span>
+      <span class="ep-path">/provincialOfficers/covers/:coverId/answers</span>
+      <span class="ep-desc">อ่านคำตอบทุกหมวดของ Cover ในจังหวัดของตน</span>
+      <span class="ep-guard admin">Provincial</span>
+    </div>
+    <div class="ep-body">
+      <p>รูปแบบเดียวกับ <code>GET /evaluators/covers/:coverId/answers</code> · ระหว่าง <code>in_review</code> ผลตัดสินถูกซ่อน · ไม่มี endpoint สำหรับตัดสินหรือปิดงาน</p>
       <div class="ep-section">Errors</div>
-      <code>400</code> — finalization blocked / already finalized / duplicate answerId<br>
-      <code>403</code> — ไม่ใช่ role <code>DOED</code> (adminGuard)<br>
-      <code>404</code> — cover not found
+      <code>404</code> — cover not found (ไม่มีจริง, อยู่นอกจังหวัด หรือยัง <code>in_progress</code>)
     </div>
   </div>
 
@@ -711,7 +780,7 @@
   <p><code>percentage = Math.round(achievedScore / maxScore * 100)</code> · <code>n/a</code> ไม่นับใน denominator</p>
 
   <h3>Grade</h3>
-  <p>Union literal: <code>"gold"</code> | <code>"silver"</code> | <code>"certificate"</code> | <code>"joined"</code> — หรือ <code>null</code> ถ้า Cover ยังไม่ <code>finished</code></p>
+  <p>Union literal: <code>"consec-gold"</code> | <code>"gold"</code> | <code>"silver"</code> | <code>"certificate"</code> | <code>"joined"</code> — หรือ <code>null</code> ถ้า Cover ยังไม่ <code>finished</code></p>
 
   <h3>Answer Status</h3>
   <p>Enum: <code>"in_review"</code> · <code>"recommended"</code> · <code>"rejected"</code> · <code>"finished"</code></p>
@@ -728,7 +797,7 @@
       <tr><td><code>file_3_1</code>, <code>file_3_2</code>, <code>file_3_3</code></td><td>= 3</td><td>หลักฐานระดับ 3</td></tr>
     </tbody>
   </table>
-  <p>ไฟล์ที่อัปโหลดได้: PDF เท่านั้น ขนาดสูงสุด 10MB · URL เก็บเป็น presigned URL (MinIO) · ไฟล์ถูก<strong>ลบถาวร</strong>เมื่อ ODPC <em>reject</em> คำตอบนั้น</p>
+  <p>ไฟล์ที่อัปโหลดได้: PDF เท่านั้น ขนาดสูงสุด 10MB · ฐานข้อมูลเก็บเฉพาะชื่อไฟล์ · ไฟล์ของคำตอบที่ถูก <em>reject</em> ถูก<strong>ลบถาวร</strong>ตอน finalize · การปรับคะแนนไม่ลบไฟล์</p>
 
   <!-- ─── 9. EMAIL NOTIFICATIONS ─── -->
   <h2><span class="n">9</span>การแจ้งเตือนทางอีเมล</h2>
@@ -736,22 +805,22 @@
     <thead><tr><th>เหตุการณ์</th><th>ผู้รับ</th><th>เนื้อหา</th></tr></thead>
     <tbody>
       <tr>
-        <td>ODPC commit → <code>finished</code></td>
-        <td><code>enrolls.safetyOfficerEmail</code> (ถ้าไม่ null)</td>
-        <td>Thai email "ผ่านการประเมิน" + ระดับรางวัล (<code>grade</code>)</td>
+        <td>finalize → <code>finished</code></td>
+        <td>อีเมลบัญชีโรงงาน (<code>accounts.email</code>)<br>สำเนาถึง <code>enrolls.safetyOfficerEmail</code> ถ้ามีและไม่ซ้ำกัน</td>
+        <td>ผลการประเมิน + ระดับรางวัล (โล่ทองต่อเนื่องแสดงจำนวนปี)</td>
       </tr>
       <tr>
-        <td>ODPC commit → <code>in_progress</code></td>
-        <td><code>enrolls.safetyOfficerEmail</code> (ถ้าไม่ null)</td>
-        <td>Thai email "ต้องปรับปรุงแก้ไข"</td>
+        <td>finalize → <code>in_progress</code></td>
+        <td>อีเมลบัญชีโรงงาน (<code>accounts.email</code>)<br>สำเนาถึง <code>enrolls.safetyOfficerEmail</code> ถ้ามีและไม่ซ้ำกัน</td>
+        <td>แจ้งให้ปรับปรุงคำตอบ</td>
       </tr>
     </tbody>
   </table>
   <div class="callout good">
-    <strong>ข้อสังเกต:</strong> อีเมลส่งเฉพาะจาก ODPC commit เท่านั้น — <strong>ไม่ส่ง</strong>สำหรับผลจาก Tier-1 (Mental/DOH) หรือการ re-submit ของโรงงาน · ถ้า email เป็น null จะข้ามโดยไม่มี error
+    <strong>ข้อสังเกต:</strong> อีเมลส่งเฉพาะตอน finalize เท่านั้น — <strong>ไม่ส่ง</strong>ตอนบันทึกผลทีละคำตอบหรือตอนโรงงานส่งใหม่ · ถ้าใส่คิวอีเมลไม่สำเร็จ finalize ยังสำเร็จตามปกติ
   </div>
 
-  <footer>TWHP API · Evaluation Feature Reference · อัปเดต 2026-06-19 (bolt-006 → bolt-012 · + admin-as-evaluator)</footer>
+  <footer>TWHP API · Evaluation Feature Reference · ตรวจกับโค้ดเมื่อ 2026-12-27</footer>
 
 </div>
 </body>

@@ -4,7 +4,7 @@ Backend for the **Total Worker Health Promotion (TWHP)** programme: factory regi
 enrollment, workplace-health assessment with evidence upload, hierarchical and geographically
 scoped evaluator review, finalization, on-demand score/grade calculation, and email notification.
 
-Bun + ElysiaJS + TypeBox, PostgreSQL (Drizzle), Redis/BullMQ, MinIO, Nodemailer. Two processes: the
+Bun + ElysiaJS + TypeBox, PostgreSQL (Drizzle), Redis/BullMQ, RustFS object storage (through the MinIO client), Nodemailer. Two processes: the
 HTTP API and the email worker.
 
 > **Transferring or receiving this project?** Start at **[docs/handover.md](docs/handover.md)**, then
@@ -58,7 +58,7 @@ seed_data/          CSV/JSON seed inputs — git-ignored, supplied out of band
 
 ## Quick start (native)
 
-Requires Bun, plus reachable PostgreSQL, Redis, and MinIO instances.
+Requires Bun, plus reachable PostgreSQL, Redis, and S3-compatible object storage instances.
 
 ```bash
 bun install
@@ -96,8 +96,8 @@ docker compose --profile production up
 Compose expects API port 3000, PostgreSQL host port 5433, Redis host port 6380, the external
 `shared-web-network` for the `staging` and `production` nginx services (the `dev` profile does not
 use it), and an external TLS/edge layer. `migrate-prod` is deliberately a no-op that
-prints a warning — production schema and data changes are imported manually and the procedure is not
-in this repository. See [docs/deployment.md](docs/deployment.md) before deploying anything.
+prints a warning — production schema changes are hand-run SQL in `deploy/production/`, and the
+data-import procedure is not in this repository. See [docs/deployment.md](docs/deployment.md) before deploying anything.
 
 ## Commands
 
@@ -121,10 +121,10 @@ Test files are isolated, `*.integration.test.ts` PostgreSQL tests, or
 when it is reachable. [docs/testing.md](docs/testing.md) owns the counts.
 
 ```bash
-# Isolated, safe to run anywhere. 458 pass / 1 skip / 0 fail as of 2026-11-11 (Bun 1.3.6);
-# see docs/testing.md.
+# Isolated, safe to run anywhere. 485 pass / 1 skip / 8 fail on Linux as of 2026-12-27 (Bun 1.3.6).
+# The 8 failures are mock leakage between files, and every file passes alone; see docs/testing.md.
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
-  src/routes/admins/factories/index.test.ts \
+  src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \
   src/service/admin-region-province-routes.test.ts src/service/auth-dev-bypass.test.ts \
   src/service/authentication.2fa.test.ts src/service/coverStatus.test.ts \
@@ -175,9 +175,10 @@ Summarized here so they are not discovered late; the evidence is in
 - Core cardinalities (one enrollment per factory-year, one cover per enrollment, one answer per
   cover-question) are service pre-checks, not database constraints.
 - Finalize has no idempotency, lock, or already-finished guard.
-- `migrate-prod` is a no-op and production images use mutable tags; there is no CI, readiness probe,
-  backup, restore, or rollback in this repository.
-- MinIO and PostgreSQL changes are not atomic.
+- `migrate-prod` is a no-op, and Compose names the mutable `:latest` image. `deploy/production/` adds
+  commit-tagged releases, a verified pre-release `pg_dump`, and an image rollback. There is still no CI,
+  readiness probe, or tested restore.
+- Object storage and PostgreSQL changes are not atomic.
 
 ## Documentation
 

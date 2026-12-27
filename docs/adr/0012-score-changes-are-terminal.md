@@ -114,6 +114,8 @@ change ship against live data with **no migration**.
 - **A production backfill remains outstanding**, deferred by explicit decision on 2026-08-23. The
   classification contract above is expected to reduce it to near-zero, but the exposure was never
   measured. Covers already finalized under ADR-0006 have lost evidence that no code change recovers.
+  _Update: closed on 2026-08-25. Production exposure was measured and no Cover containing a score
+  change had been finalized, so ADR-0006 deleted no score-change evidence and no backfill is needed._
 - **The `accept` branch is retained but unreachable** for score changes, pending confirmation that no
   deployed frontend still calls it.
 

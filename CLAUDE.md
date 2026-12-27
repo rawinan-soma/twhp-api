@@ -26,10 +26,11 @@ database but writes to one when `DATABASE_URL` is reachable — treat it as an i
 `docs/testing.md` owns the file counts.
 
 ```bash
-# Isolated only — safe anywhere. 458 pass / 1 skip / 0 fail as of 2026-11-11 (macOS, Bun 1.3.6).
+# Isolated only — safe anywhere. 485 pass / 1 skip / 8 fail as of 2026-12-27 (Linux, Bun 1.3.6);
+# every file passes when run alone.
 # Bun runs the files in filesystem order, not this order; when auth-dev-bypass's
-# `utilities: () => ({})` stub loads before evaluation-period.test.ts (seen on Linux), that file's
-# 8 getReviewerFiscalYear tests fail.
+# `utilities: () => ({})` stub loads before evaluation-period.test.ts (as on Linux), that file's
+# 8 getReviewerFiscalYear tests fail. #74 fixed the stub on main only.
 bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.test.ts \
   src/routes/admins/factories/index.test.ts src/routes/enrolls-openapi.test.ts \
   src/routes/authentication/index.test.ts src/schema/fiscal-year.test.ts \

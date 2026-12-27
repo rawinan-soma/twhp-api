@@ -1,6 +1,6 @@
 # Testing
 
-This project uses Bun's built-in `bun:test` runner for isolated, HTTP-component, schema, and PostgreSQL integration tests. This page describes the repository as verified on 2026-11-11 on branch `docs/sync-with-staging` (macOS, Bun 1.3.6); it does not imply that the full suite is green. The previous refresh was 2026-09-02, when the repository had 18 test files.
+This project uses Bun's built-in `bun:test` runner for isolated, HTTP-component, schema, and PostgreSQL integration tests. This page describes the repository as verified on 2026-12-27 against `staging` at `378767d` (Linux, Bun 1.3.6, elysia 1.4.34); it does not imply that the full suite is green.
 
 For environment setup and service ports, see [Development](./development.md). For database lifecycle and schema guidance, see [Database](./database.md). Unresolved quality risks are tracked in [Technical debt](./technical-debt.md).
 
@@ -10,14 +10,13 @@ For environment setup and service ports, see [Development](./development.md). Fo
 - **21 files are isolated** unit, configuration, schema, route-contract, guard, or in-process route tests. None needs PostgreSQL, Redis, MinIO, or SMTP.
 - **34 files are `*.integration.test.ts` PostgreSQL tests.**
 - **`src/service/evaluator-review.pastyear.test.ts` is an integration test without the suffix.** It probes `DATABASE_URL`, skips when no database answers, and inserts and deletes rows when one does. Treat it like a `*.integration.test.ts` file.
-- The 20 isolated files were run together on 2026-11-11 with Bun 1.3.6: **458 passed, 1 skipped, 0 failed across 20 files.** The run count exceeds the declared count because several files generate cases from tables.
-- On 2026-12-02 (Linux, #78 branch off `staging`) the same 20 files gave **459 passed, 1 skipped, 8 failed**. The 8 failures are `getReviewerFiscalYear` cases broken by the `auth-dev-bypass.test.ts` utils stub that #74 fixed on `main`; `staging` without #74 fails the same 8. With #74's test file the run gives 467 passed, 1 skipped, 0 failed.
-- On 2026-12-02 (Linux, #82 branch off `staging`) the 21 files except `auth-dev-bypass.test.ts` gave **476 passed, 1 skipped, 0 failed**, and `auth-dev-bypass.test.ts` alone gave 6 passed.
-- **The guards failure seen earlier on 2026-11-11 is fixed:** `src/middleware/guards.test.ts` › `role guards on every autoloaded route > DOED: PATCH /twhp/api/admins/factories/validate/:id`. The test expects anonymous → 401 and Factory/Provincial/Evaluator → 403, but every caller, anonymous included, gets 400, which the test counts as "past the guard". The route's JSON-only `parse` hook (#65) runs before the role guard and rejects the probe's multipart body. It is not an authorization bypass, because the handler never runs, but a caller without access learns about the body format before it gets 401 or 403. #71 moved the body check after the guard and added `src/routes/admins/factories/index.test.ts` to pin the order ([#69](https://github.com/rawinan-soma/twhp-api/issues/69)).
+- On 2026-12-27 (Linux) all 21 isolated files in one process gave **485 passed, 1 skipped, 8 failed** out of 494. The 8 failures are `getReviewerFiscalYear` cases broken by the `auth-dev-bypass.test.ts` utils stub (see [Mock leakage between files](#mock-leakage-between-files)). #74 fixed this on `main`; `staging` does not have that fix yet.
+- On the same day the 20 files without `auth-dev-bypass.test.ts` gave **487 passed, 1 skipped, 0 failed**, and every one of the 21 files passed when run alone. The run count exceeds the declared count because several files generate cases from tables.
+- Earlier combined run, for comparison: 458 passed, 1 skipped, 0 failed across 20 files on 2026-11-11 (macOS).
 - The skip is an `it.skipIf(!hostIsBangkok)` case in `src/utils.fiscal-year.test.ts`; it runs only on a host whose time zone is Bangkok.
 - The integration tests were **not run** during this refresh. Their setup performs real inserts and deletes against `DATABASE_URL`, whose test preload fallback names the ordinary local `twhp` database.
 - `bun run test` is still not usable: the `package.json` script prints `Error: no test specified` and exits 1.
-- The read-only Biome check **exits 0** on 2026-11-11: **145 files checked, 0 errors, 48 warnings, 3 infos** (2026-09-02: 86 files, 3 errors, 32 warnings, 3 infos).
+- The read-only Biome check **exits 0** on 2026-12-27: **151 files checked, 0 errors, 49 warnings, 3 infos** (2026-11-11: 145 files, 0 errors, 48 warnings, 3 infos).
 - TypeScript status remains unknown. No `node_modules/.bin/tsc` exists and `typescript` is not a declared development dependency.
 - No active CI workflow, coverage configuration or threshold, Husky/Lefthook/pre-commit configuration, or non-sample Git hook was found.
 
@@ -110,13 +109,13 @@ bun test src/config.test.ts src/middleware/guards.test.ts src/queue/schedule.tes
   src/utils.fiscal-year.test.ts
 ```
 
-Observed on 2026-11-11 with Bun 1.3.6 on macOS: **458 pass, 1 skip, 0 fail.** The run can print `[ioredis] Unhandled error event` lines because module-level imports create a Redis client that finds no server; they do not fail the run.
+Observed on 2026-12-27 with Bun 1.3.6 on Linux: **485 pass, 1 skip, 8 fail**. The 8 failures come from the mock leakage described below, not from the code under test. The run can print `[ioredis] Unhandled error event` lines because module-level imports create a Redis client that finds no server; they do not fail the run.
 
 ### Mock leakage between files
 
 `mock.module(...)` replacements are process-global and Bun never restores them, so one file's stub is visible to every file that loads after it in the same run. Bun loads files in filesystem order, not command-line order, so the result can differ between machines:
 
-- `src/service/auth-dev-bypass.test.ts` replaces `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`. When it loads before `src/service/evaluation-period.test.ts`, the 8 `getReviewerFiscalYear` tests in that file fail. This was seen on Linux; on macOS on 2026-11-11 the combined run passed them. Each file passes alone.
+- `src/service/auth-dev-bypass.test.ts` replaces `../utils` with `{ redisConnector: {}, utilities: () => ({}) }`. When it loads before `src/service/evaluation-period.test.ts`, the 8 `getReviewerFiscalYear` tests in that file fail. This happens on Linux; on macOS on 2026-11-11 the combined run passed them. Each file passes alone. #74 fixed the stub on `main` only.
 - `src/service/authentication.2fa.test.ts` replaces `../utils`, `../queue/email`, `../drizzle`, and `../config` in the same way.
 
 If a test fails in the combined run but passes alone, suspect leakage first and fall back to one process per file:
@@ -170,7 +169,7 @@ The package `format`, `lint`, and `check` scripts all pass `--write`, so they ar
 bun ./node_modules/.bin/biome check src
 ```
 
-On 2026-11-11 that command checked 145 files and **exited 0 with 0 errors, 48 warnings, and 3 infos** (2026-09-02: 86 files, exit 1, 3 errors, 32 warnings, 3 infos; 2026-07-15: 77 files, 8 errors, 30 warnings, 3 infos). The error gate is now green, but the warnings remain, so report baseline versus introduced diagnostics rather than claiming a clean lint result.
+On 2026-12-27 that command checked 151 files and **exited 0 with 0 errors, 49 warnings, and 3 infos** (2026-11-11: 145 files, 48 warnings, 3 infos; 2026-09-02: 86 files, exit 1, 3 errors, 32 warnings, 3 infos; 2026-07-15: 77 files, 8 errors, 30 warnings, 3 infos). The error gate is now green, but the warnings remain, so report baseline versus introduced diagnostics rather than claiming a clean lint result.
 
 Type-checking is not currently reproducible from installed direct dependencies:
 
@@ -180,7 +179,7 @@ error: bun is unable to write files to tempdir: PermissionDenied
 ```
 
 Setting `TMPDIR=/private/tmp` produced the same pre-execution failure. `node_modules/.bin/tsc` is
-still absent as of 2026-11-11 and `typescript` is still not a declared development dependency. Pin
+still absent as of 2026-12-27 and `typescript` is still not a declared development dependency. Pin
 `typescript` and add a non-mutating `typecheck` script before treating type-checking as an enforced
 gate.
 

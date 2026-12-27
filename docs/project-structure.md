@@ -1,6 +1,6 @@
 # Project Structure
 
-Use this page to find the code that owns a behavior. Verified on 2026-09-02 on branch `dev`; source tree, service list, and tests re-checked against the tree on 2026-11-11. Read [Architecture](architecture.md) first when a change crosses HTTP, persistence, files, queues, or process boundaries.
+Use this page to find the code that owns a behavior. Verified on 2026-09-02 on branch `dev`; source tree, service list, and tests re-checked against the tree on 2026-12-27. Read [Architecture](architecture.md) first when a change crosses HTTP, persistence, files, queues, or process boundaries.
 
 ## Quick navigation
 
@@ -33,8 +33,9 @@ src/
 │   ├── index.ts              production Drizzle client
 │   ├── schema.ts             all tables, enums, and foreign keys
 │   ├── grades.ts             Grade values and gold-tier constants
-│   ├── fiscal-year-bounds.ts valid fiscal-year range shared by a CHECK constraint and DTOs
-│   └── seed.ts               CSV/JSON seed program
+│   ├── fiscal-year-bounds.ts fiscal-year range and the Bangkok boundary arithmetic
+│   ├── seed.ts               CSV/JSON seed program
+│   └── seed-test-factories.ts  five test factories, the last seed step
 ├── middleware/
 │   ├── jwt.ts                access verification and refresh rotation
 │   ├── rbac.ts               role allow-list plugin factory
@@ -54,6 +55,7 @@ src/
 │   ├── factoryNameSearch.ts  the one Factory Name Search predicate
 │   ├── hasValues.ts          "does this patch carry any field" check for partial profile writes
 │   ├── invitation.ts         staff Invitations: create, resend, correct, cancel, accept
+│   ├── pgError.ts            PostgreSQL error behind a failed Drizzle query
 │   ├── staff.ts              Admin staff list (accounts plus pending/expired Invitations)
 │   └── verdictEmail.ts       pure verdict-email recipient and job builders
 ├── queue/
@@ -124,6 +126,7 @@ Type-only route imports point back to `src/index.ts` for `App`. This is erased a
 | `hasValues.ts` | Pure check used by admin and factory profile updates to write only supplied fields |
 | `invitation.ts` | Staff Invitations: create, resend, email correction, cancel, and accept (ADR-0015) |
 | `location.ts` | Province/district/subdistrict queries |
+| `pgError.ts` | Extracts the PostgreSQL error (code, constraint name) behind a failed Drizzle query |
 | `provincialOfficer.ts` | Provincial-officer lookup |
 | `question.ts` | Question list |
 | `score.ts` | Scoped score-report queries |
@@ -199,9 +202,10 @@ The suite includes both unit tests and PostgreSQL integration tests. Integration
 | `docker-compose.yaml` | Development, staging, and production service topology |
 | `drizzle.config.ts` | Drizzle Kit configuration |
 | `nginx/` | Development and templated staging/production proxy configuration |
-| `deploy/staging/`, `deploy/production/` | Release helpers: Makefiles, staging Compose override, production backup/preflight/fit checks, and the hand-run DDL production needs because it does not run `db:push`: `invitations.sql` creates `Invitations`, `awards-consecutive-years.sql` adds `Awards.consecutive_years`, and `enroll-evaluators-nullable.sql` makes the `Enrolls` evaluator ids optional |
+| `deploy/staging/`, `deploy/production/` | Release helpers: Makefiles, staging Compose override, production backup/preflight/fit checks, and the hand-run DDL production needs because it does not run `db:push`: `invitations.sql` creates `Invitations`, `awards-consecutive-years.sql` adds `Awards.consecutive_years`, `enroll-evaluators-nullable.sql` makes the `Enrolls` evaluator ids optional, and `invitations-drop-personal-details.sql` drops the name and phone columns from `Invitations` |
 | `seed_data/` | CSV/JSON inputs used by `src/drizzle/seed.ts`; ignored and absent from Git, so supplied out of band |
 | `scripts/gen-api-docs.ts` | Generates static Markdown/HTML from OpenAPI |
+| `scripts/resend-fy2569-grade-emails.ts` | One-off script that re-sends FY2569 Grade emails; read it before running, because it sends real email |
 | `CONTEXT.md` | Detailed domain context and current workflow vocabulary |
 | `docs/adr/` | Architecture decisions |
 | `memory-bank/` | Intent, story, bolt, and implementation history — **legacy as of 2026-09-03**; kept as history, not extended for new work |

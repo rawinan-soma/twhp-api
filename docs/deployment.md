@@ -2,7 +2,7 @@
 
 This document describes the deployment behavior implemented by `Dockerfile`, `docker-compose.yaml`, and the Nginx configurations. It also records the operational gaps that must be resolved outside the current repository.
 
-Verified 2026-07-15; re-checked 2026-09-02 and 2026-11-11. `Dockerfile` and `nginx/` were last changed on 2026-04-20. `docker-compose.yaml` changed on 2026-11-09 to replace MinIO with RustFS, and `deploy/` was added the same day with the staging and production release tooling described below. Changes merged from 2026-11-09 to 2026-11-10 (#41, #55, #65, #67) need no schema change or extra release step; only Invitations (#61) does.
+Verified 2026-07-15; re-checked 2026-09-02, 2026-11-11, and 2026-12-27. `Dockerfile` and `nginx/` were last changed on 2026-04-20. `docker-compose.yaml` changed on 2026-11-09 to replace MinIO with RustFS, and `deploy/` was added the same day with the staging and production release tooling described below. Four changes merged since 2026-11-09 need hand-run SQL before their first production release: Invitations (#61), the consecutive-years count (#80), optional Enrollment evaluator ids (#82), and Invitations without personal details (#89). Each has its own section below.
 
 For developer setup, see [Development](development.md). For persistence details, see [Database](database.md).
 
@@ -89,7 +89,7 @@ Bun is the application runtime and package manager. Its exact version is **unres
 
 - the Dockerfile uses `oven/bun:1` and `oven/bun:1-slim`;
 - `package.json` does not declare `engines` or `packageManager`;
-- some dependencies are requested with `latest`, although `bun.lock` records the current resolution.
+- `bun-types` is requested as `latest` (`elysia` is pinned to `1.4.34` since #96), although `bun.lock` records the current resolution.
 
 The release image build performs these steps:
 

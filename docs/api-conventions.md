@@ -1,6 +1,6 @@
 # API conventions and integration behavior
 
-This document describes the current HTTP contract and integration behavior of the TWHP API, verified on 2026-08-25 and re-checked on 2026-09-02 and 2026-11-11. It is a conventions guide, not a complete route reference. For endpoint-specific fields, see the [generated API reference](api/API.md) or [OpenAPI snapshot](api/openapi.json); when generated artifacts differ from route/service code, the code is authoritative.
+This document describes the current HTTP contract and integration behavior of the TWHP API, verified on 2026-08-25 and re-checked on 2026-09-02, 2026-11-11, and 2026-12-27. On 2026-12-27 the OpenAPI snapshot was identical to the document served by the app. It is a conventions guide, not a complete route reference. For endpoint-specific fields, see the [generated API reference](api/API.md) or [OpenAPI snapshot](api/openapi.json); when generated artifacts differ from route/service code, the code is authoritative.
 
 Known defects and contract drift are called out explicitly so clients do not mistake current behavior for the intended long-term design.
 
@@ -112,7 +112,7 @@ Each uploaded file must be a PDF no larger than 10 MiB. Enrollment bodies suppor
 
 Multipart numeric fields use `t.Numeric()` and decode numeric strings to numbers. Enrollment standard booleans accept actual booleans or the exact strings `"true"` and `"false"`. Answer choices are strings: `"0"`, `"1"`, `"2"`, `"3"`, or `"n/a"`.
 
-Answer PATCH requests may explicitly remove an existing evidence file with the matching `delete_file_<row>_<slot>=true` multipart field, for example `delete_file_1_3=true`. Omitting the flag keeps the existing file; supplying a PDF replaces it. Uploading and deleting the same slot in one request returns 400, as does deleting evidence required by the effective answer choice.
+Answer PATCH requests have no field for deleting a single evidence file. Omitting a file keeps the stored one, and supplying a PDF replaces it. On a `special=3` question, changing the choice also clears the evidence of the choices that are no longer selected. On every other question, old evidence stays even when the choice is lowered.
 
 ### DTO and serialization style
 
@@ -188,9 +188,9 @@ The value is a **Common Era** year, labelled by the year the fiscal year *ends*:
 
 **Omitting the parameter selects the current fiscal year**, with one exception: the nine staff list endpoints default to the fiscal year that just ended during 1–31 Oct (see [Evaluation period](#evaluation-period)). Factory-side endpoints always default to the current year. The bounds are 2000–2100 and are declared once in `src/schema/fiscal-year.ts`; an out-of-range or fractional value is rejected with 400 before any query runs. A valid year holding no data returns an empty page (`meta.total: 0`) or the endpoint's existing not-found shape — never an error implying the year itself is invalid.
 
-Addressing is open-ended in both directions and applies to **reads only**. Every write path remains scoped to the current fiscal year.
+Addressing is open-ended in both directions and applies to **reads only**. The Factory assessment writes accept `fiscalYear` too, but refuse any year except the current one with 403. Reviewer writes take the year from the Cover. See [Fiscal-year write authority](#fiscal-year-write-authority).
 
-Responses carry the resolved `fiscalYear` so a client never has to infer it from a date. The value is the year the query was scoped to, not a per-row derivation — every row a fiscal-scoped query returns belongs to that year by construction. The one exception is described under [Filtering](#filtering): the Factory list with `enrolled=false` disables fiscal-year filtering entirely, so its rows may span years and the field is **omitted** rather than guessed.
+Responses carry the resolved `fiscalYear` so a client never has to infer it from a date. The value is the year the query was scoped to, not a per-row derivation — every row a fiscal-scoped query returns belongs to that year by construction. The one exception is described under [Filters](#filters): the Factory list with `enrolled=false` disables fiscal-year filtering entirely, so its rows may span years and the field is **omitted** rather than guessed.
 
 #### Fiscal-year write authority
 
@@ -410,7 +410,7 @@ The route/service code is authoritative until the schemas and generated referenc
 
 Fiscal-year scope is October 1 inclusive through the following October 1 exclusive, resolved in `Asia/Bangkok` by `utilities().getFiscalYear()`. The boundary is pinned to a fixed UTC+7 offset in code rather than inherited from the host timezone, so it does not depend on container configuration.
 
-`getFiscalYear()` with no argument resolves the current fiscal year; `getFiscalYear(2026)` resolves a nominated one. No service constructs fiscal-year boundaries itself. Read endpoints expose this through the optional `fiscalYear` query parameter — see [Fiscal year](#fiscal-year). Writes remain current-fiscal-year only.
+`getFiscalYear()` with no argument resolves the current fiscal year; `getFiscalYear(2026)` resolves a nominated one. No service constructs fiscal-year boundaries itself. Read endpoints expose this through the optional `fiscalYear` query parameter — see [Fiscal year](#fiscal-year). Factory writes remain current-fiscal-year only; reviewers may also write in the cases listed under [Fiscal-year write authority](#fiscal-year-write-authority).
 
 ### Evaluator review
 
