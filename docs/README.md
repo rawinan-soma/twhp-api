@@ -73,6 +73,7 @@ operations from the presence of a command in these documents.
 | Guide | Purpose |
 | --- | --- |
 | [Maintainer handover](handover.md) | System status, stable/fragile areas, first-day and pre-change checklists, recommended work, and organizational unknowns. |
+| [Thai handover set](handover-th/README.md) | Written 2026-12-29 for a developer taking over: system overview, release and recovery, yearly calendar, access checklist, and open work. Dated; it links back to these guides for detail. |
 | [Architecture](architecture.md) | Runtime processes, dependency direction, request lifecycle, shared infrastructure, and architectural risks. |
 | [Project structure](project-structure.md) | Directory ownership, route autoload conventions, entry points, generated/history material, and change locations. |
 | [Domain model](domain-model.md) | Actors, core entities, relationships, workflow states, and canonical vocabulary. |
