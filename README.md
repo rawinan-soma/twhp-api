@@ -185,6 +185,7 @@ Summarized here so they are not discovered late; the evidence is in
 | Document | Purpose |
 |---|---|
 | [docs/handover.md](docs/handover.md) | **Start here.** Status, stable/fragile areas, first-day checklist, open organizational questions |
+| [docs/handover-th/](docs/handover-th/README.md) | Thai handover set for a new owner: overview, release and recovery, yearly calendar, access checklist, open work |
 | [docs/README.md](docs/README.md) | Documentation index, reading order, and task-to-document map |
 | [CONTEXT.md](CONTEXT.md) | Domain vocabulary, verdict/score model, evaluation flow diagram |
 | [docs/adr/](docs/adr/) | Accepted decisions 0001–0015 — read before changing scoring, review, auth, pagination, or invitations |
